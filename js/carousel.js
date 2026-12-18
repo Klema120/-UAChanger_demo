@@ -1,8 +1,10 @@
 'use strict';
 
-// Keep all cards in one track. Rotate them only when the slide settles.
+// One track for both paged slides and continuously draggable logos.
 function carousel(view, track, update = () => {}) {
   let drag, playing, commit;
+  const continuous = view.hasAttribute('data-continuous');
+  let holdFrame, wheelTimer;
   let before = 0;
   let blockClick = false;
   let lastWheel = -Infinity;
@@ -48,7 +50,7 @@ function carousel(view, track, update = () => {}) {
     playing = track.animate([
       {transform: 'translateX(' + x + 'px)'},
       {transform: 'translateX(' + end + 'px)'}
-    ], {duration: count ? 500 : 220, easing: 'ease'});
+    ], {duration: offset && continuous ? 180 : count ? 500 : 220, easing: 'ease'});
     playing.onfinish = finish;
   }
   function step(count, automatic = false) {
@@ -58,14 +60,58 @@ function carousel(view, track, update = () => {}) {
     finish();
     slideBy(count);
   }
+  // Recycle each fully traversed item and keep only the fractional offset.
+  // The track stays within one stride of the viewport, even after many laps.
+  function scrollByPixels(delta) {
+    const distance = drag.distance;
+    drag.dx += delta;
+    const crossed = Math.trunc(drag.dx / distance);
+    if (crossed) {
+      prepare(0);
+      const rotations = Math.abs(crossed) % track.childElementCount;
+      for (let i = 0; i < rotations; i++) {
+        if (crossed > 0) track.prepend(track.lastElementChild);
+        else track.append(track.firstElementChild);
+      }
+      drag.dx -= crossed * distance;
+      drag.long = true;
+    }
+    prepare(drag.dx > 0 ? 1 : 0);
+    position(drag.dx - before * distance);
+  }
+  function hold(time) {
+    if (!drag?.active || !drag.direction) return;
+    // Let the pointer lead. Resume motion when it rests after a swipe.
+    const elapsed = Math.min(40, Math.max(0, time - drag.resumeAt));
+    if (elapsed) {
+      drag.resumeAt = time;
+      drag.long = true;
+      scrollByPixels(drag.direction * drag.distance * 1.6 * elapsed / 1000);
+    }
+    holdFrame = requestAnimationFrame(hold);
+  }
+  function settle(cancelled) {
+    cancelAnimationFrame(holdFrame);
+    clearTimeout(wheelTimer);
+    const {active, dx, distance, long} = drag;
+    drag = null;
+    view.classList.remove('dragging');
+    if (!active) return;
+    pauseUntil = performance.now() + 5200;
+    const threshold = long ? distance / 2 : Math.min(42, distance * .16);
+    const passed = !cancelled && Math.abs(dx) >= threshold;
+    slideBy(passed ? -Math.sign(dx) : 0, dx, distance);
+  }
   function down(event) {
     blockClick = false;
     if (!event.isPrimary || event.button !== 0 || event.target.closest('.arrow')) return;
+    if (drag?.wheel) settle(false);
     finish();
     const distance = stride();
     if (!distance) return;
-    drag = {id:event.pointerId, x:event.clientX, y:event.clientY, dx:0, distance, active:false};
-    event.target.setPointerCapture(event.pointerId);
+    drag = {id:event.pointerId, x:event.clientX, y:event.clientY, lastX:event.clientX, dx:0, distance, active:false};
+    const target = continuous ? view : event.target;
+    target.setPointerCapture(event.pointerId);
   }
   function move(event) {
     if (!drag || drag.id !== event.pointerId) return;
@@ -78,6 +124,21 @@ function carousel(view, track, update = () => {}) {
       view.classList.add('dragging');
       view.setPointerCapture(event.pointerId);
     }
+    if (continuous) {
+      const delta = event.clientX - drag.lastX;
+      if (!delta) return;
+      drag.lastX = event.clientX;
+      scrollByPixels(delta);
+      drag.resumeAt = performance.now() + 140;
+      if (Math.abs(dx) >= 16 || drag.long) {
+        if (!drag.direction) holdFrame = requestAnimationFrame(hold);
+        drag.direction = Math.sign(delta);
+      } else {
+        cancelAnimationFrame(holdFrame);
+        drag.direction = 0;
+      }
+      return;
+    }
     const distance = drag.distance;
     drag.dx = Math.max(-distance, Math.min(distance, dx));
     prepare(drag.dx > 0 ? 1 : 0);
@@ -86,13 +147,7 @@ function carousel(view, track, update = () => {}) {
   function release(event) {
     if (!drag || drag.id !== event.pointerId) return;
     if (event.type === 'lostpointercapture' && event.target !== view && view.hasPointerCapture(event.pointerId)) return;
-    const {active, dx, distance} = drag;
-    drag = null;
-    view.classList.remove('dragging');
-    if (!active) return;
-    pauseUntil = performance.now() + 5200;
-    const passed = event.type === 'pointerup' && Math.abs(dx) >= Math.min(42, distance * .16);
-    slideBy(passed ? -Math.sign(dx) : 0, dx, distance);
+    settle(event.type !== 'pointerup');
   }
   view.addEventListener('pointerdown', down);
   view.addEventListener('pointermove', move);
@@ -115,17 +170,38 @@ function carousel(view, track, update = () => {}) {
     const dx = event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX;
     if (!dx || (!event.shiftKey && Math.abs(dx) <= Math.abs(event.deltaY))) return;
     event.preventDefault();
+    if (continuous) {
+      if (drag && !drag.wheel) return;
+      if (!drag) {
+        finish();
+        const distance = stride();
+        if (!distance) return;
+        drag = {wheel:true, active:true, dx:0, distance};
+      }
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? drag.distance : 1;
+      scrollByPixels(-dx * unit);
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(() => settle(false), 120);
+      return;
+    }
     const now = performance.now();
     if (Math.abs(dx) > 2 && now - lastWheel > 360) step(Math.sign(dx));
     lastWheel = now;
   }, {passive:false});
 
   function reset() {
+    cancelAnimationFrame(holdFrame);
+    clearTimeout(wheelTimer);
     finish();
     prepare(0);
     drag = null;
     view.classList.remove('dragging');
     track.style.transform = '';
+  }
+  if (continuous) {
+    window.addEventListener('blur', reset);
+    window.addEventListener('hashchange', reset);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
   }
   return {step, finish, reset};
 }

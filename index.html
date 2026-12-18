@@ -15,6 +15,7 @@
   <script defer src="js/calculator.js"></script>
   <script defer src="js/support.js"></script>
   <script defer src="js/sections.js"></script>
+  <script defer src="js/carousel.js"></script>
   <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -64,7 +65,7 @@
       <div class="wrap">
         <section class="banner" data-label="highlights">
           <button class="arrow back" data-shift="-1" data-label="previous"></button>
-          <button id="slide" aria-haspopup="dialog"></button>
+          <div class="track" id="banners"></div>
           <button class="arrow next" data-shift="1" data-label="next"></button>
         </section>
         <div class="columns">
@@ -79,20 +80,17 @@
             </div>
             <section class="popular">
               <h2 data-i="popular"></h2>
-              <div id="pairs"></div>
+              <div class="pair-window"><div class="track" id="pairs"></div></div>
               <div id="dots"></div>
             </section>
           </div>
           <section id="preview" class="surface" tabindex="-1" data-label="preview">
             <button id="copy" data-label="copy" data-tip="copy"><img width="24" height="24" src="assets/icons/copy.svg" alt=""></button>
             <div class="row"><span id="from-label" data-i="from"></span>
-              <div class="drop">
-                <button class="range" aria-expanded="false" aria-controls="ranges"></button>
-                <div id="ranges" class="options" inert></div>
-              </div>
+              <button class="range" data-info="ranges" aria-haspopup="dialog"></button>
             </div>
             <div class="drop">
-              <button id="from" class="field chevron" aria-labelledby="from-label from" aria-expanded="false" aria-controls="from-list"></button>
+              <button id="from" class="field chevron" aria-haspopup="true" aria-labelledby="from-label from" aria-expanded="false" aria-controls="from-list"></button>
               <div id="from-list" class="options currencies" inert></div>
             </div>
             <input id="give" class="field amount" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
@@ -100,7 +98,7 @@
             <div class="limits" id="give-limits"></div>
             <span id="to-label" data-i="to"></span>
             <div class="drop">
-              <button id="to" class="field chevron" aria-labelledby="to-label to" aria-expanded="false" aria-controls="to-list"></button>
+              <button id="to" class="field chevron" aria-haspopup="true" aria-labelledby="to-label to" aria-expanded="false" aria-controls="to-list"></button>
               <div id="to-list" class="options currencies" inert></div>
             </div>
             <input id="receive" class="field amount" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
@@ -114,19 +112,19 @@
     </div>
     <div class="wrap sections">
       <section id="home-reviews">
-        <div class="heading"><h2 data-i="reviews"></h2><button class="primary" data-info="allReviews" data-i="allReviews"></button></div>
-        <div class="reviews grid"></div>
+        <div class="heading"><h2 data-i="reviews"></h2><a class="primary" href="#reviews" data-i="allReviews"></a></div>
+        <div class="review-window" tabindex="0" role="group" data-label="reviews"><div class="track reviews"></div></div>
         <div class="mobile-dots" id="review-dots"></div>
       </section>
       <section id="home-news">
-        <div class="heading"><h2 data-i="news"></h2><button class="primary" data-info="allNews" data-i="allNews"></button></div>
+        <div class="heading"><h2 data-i="news"></h2><a class="primary" href="#news" data-i="allNews"></a></div>
         <div class="news grid"></div>
       </section>
       <section>
         <div class="heading"><h2 data-i="partners"></h2></div>
-        <div class="surface partner-box">
+        <div class="surface partner-box" tabindex="0" role="group" data-label="partners">
           <button class="arrow back" data-move="-1" data-label="previous"></button>
-          <div id="partners"></div>
+          <div class="partner-window"><div class="track" id="partners"></div></div>
           <button class="arrow next" data-move="1" data-label="next"></button>
         </div>
       </section>

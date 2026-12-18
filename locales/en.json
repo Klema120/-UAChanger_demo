@@ -28,6 +28,7 @@
   "from": "You send",
   "to": "You receive",
   "range": "Range",
+  "ranges": "Exchange ranges",
   "min": "min.",
   "max": "max.",
   "copy": "Copy example",

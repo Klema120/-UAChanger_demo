@@ -17,9 +17,7 @@ let t = translations[language];
 let openTrigger = null;
 let toastTimer;
 let bannerTimer;
-let slide = 0;
 let autoplay = !reducedMotion.matches;
-let page = 0;
 let carouselTimer;
 let currentDialog = '';
 let previousFocus;
@@ -96,6 +94,7 @@ function renderLanguage() {
       button.lang = code;
       return button;
     }));
+  for (const row of [bannerRow, reviewRow, pairRow]) row.reset();
   renderBanner();
   renderPreview();
   renderPairs();
@@ -128,8 +127,8 @@ function dots(container, count, selected, key) {
   }));
 }
 function renderPairs() {
-  const cards = featured.slice(page * 2, page * 2 + 2).map((item, i) => {
-    const card = action('', 'pair', page * 2 + i);
+  const cards = featured.map((item, i) => {
+    const card = action('', 'pair', i);
     card.className = 'pair';
     const header = element('small', symbol(item.from) + ' / ' + item.label);
     const from = element('span');
@@ -142,13 +141,18 @@ function renderPairs() {
     return card;
   });
   $('#pairs').replaceChildren(...cards);
-  $('#pairs').scrollLeft = 0;
-  dots($('#dots'), 2, page, 'page');
+  dots($('#dots'), 2, 0, 'page');
+  markPairs();
 }
 
 // Banner text stays selectable by assistive technology in every language.
 function renderBanner() {
-  const banner = $('#slide');
+  $('#banners').replaceChildren(...[0,1,2].map(bannerCard));
+  markBanner();
+}
+function bannerCard(slide) {
+  const banner = element('button');
+  banner.setAttribute('aria-haspopup','dialog');
   const part = (text, name) => element('span', text, name);
   banner.className = ['slide-frame', 'slide-frame features', 'slide-frame ranges'][slide];
   banner.dataset.info = ['aml', 'demo', 'news1'][slide];
@@ -186,46 +190,44 @@ function renderBanner() {
     right.append(list);
     banner.replaceChildren(first, part(t.rangesC, 'middle'), right);
   }
-  scheduleBanner();
+  return banner;
 }
+function markBanner() {
+  for (const [i, card] of [...$('#banners').children].entries()) {
+    card.inert = i > 0;
+    if (i) card.removeAttribute('id');
+    else card.id = 'slide';
+  }
+}
+function markPairs() {
+  const current = Math.floor(Number($('#pairs').firstElementChild.dataset.pair) / 2);
+  $$('#dots button').forEach((button, i) => button.setAttribute('aria-pressed', i === current));
+  $$('#pairs .pair').forEach((card, i) => { card.inert = i > 1; });
+}
+function markReview() {
+  const index = Number($('.reviews').firstElementChild.dataset.index);
+  $$('#review-dots button').forEach((button, i) => button.setAttribute('aria-pressed', i === index));
+}
+const bannerRow = carousel($('.banner'), $('#banners'), markBanner);
+const reviewRow = carousel($('.review-window'), $('.reviews'), markReview);
+const partnerRow = carousel($('.partner-box'), $('#partners'));
+const pairRow = carousel($('.pair-window'), $('#pairs'), markPairs);
+
 function scheduleBanner() {
   clearTimeout(bannerTimer);
   clearTimeout(carouselTimer);
   if ($('.hero').hidden || !autoplay || reducedMotion.matches || document.hidden || dialog.open) return;
-  if (!$('.banner').matches(':hover, :focus-within')) {
-    bannerTimer = setTimeout(() => shiftBanner(1), 15000);
-  }
+  bannerTimer = setTimeout(advanceBanner, 15000);
   carouselTimer = setTimeout(advanceRows, 5500);
+}
+function advanceBanner() {
+  bannerRow.step(1, true);
+  bannerTimer = setTimeout(advanceBanner, 15000);
 }
 function advanceRows() {
-  for (const selector of ['.reviews', '#partners']) {
-    const row = $(selector);
-    if (!row.parentElement.matches(':hover, :focus-within') && !row.matches(':active')) {
-      rotateRow(row, 1);
-    }
-  }
+  reviewRow.step(1, true);
+  partnerRow.step(1, true);
   carouselTimer = setTimeout(advanceRows, 5500);
-}
-
-function shiftBanner(step) {
-  const banner = $('#slide');
-  const previous = banner.cloneNode(true);
-  previous.removeAttribute('id');
-  previous.inert = true;
-  slide = (slide + step + 3) % 3;
-  renderBanner();
-  if (reducedMotion.matches) return;
-  $('.banner .slide-frame[inert]')?.remove();
-  banner.before(previous);
-  banner.getAnimations().forEach(animation => animation.cancel());
-  const offset = step * (banner.clientWidth + 50);
-  const move = (node, x, end) => node.animate([
-    {transform: 'translateX(' + x + 'px)'},
-    {transform: 'translateX(' + end + 'px)'}
-  ], {duration: 500, easing: 'ease'});
-  move(banner, offset, 0);
-  const outgoing = move(previous, 0, -offset);
-  outgoing.onfinish = () => previous.remove();
 }
 
 function loadPartners() {
@@ -239,50 +241,6 @@ function loadPartners() {
   }));
 }
 
-// Rotate existing cards instead of rebuilding a row or duplicating its content.
-function rotateRow(row, step) {
-  if (row.dataset.moving || !step || !row.offsetWidth) return;
-  const previous = step < 0;
-  if (previous) row.prepend(row.lastElementChild);
-  const first = row.firstElementChild;
-  const finish = () => {
-    if (first.isConnected && !previous) row.append(first);
-    delete row.dataset.moving;
-    if (row.matches('.reviews')) markReview();
-  };
-  if (reducedMotion.matches) return finish();
-  row.dataset.moving = 'true';
-  const distance = first.nextElementSibling.offsetLeft - first.offsetLeft;
-  const frames = [{transform: 'translateX(0)'}, {transform: 'translateX(' + -distance + 'px)'}];
-  if (previous) frames.reverse();
-  for (const item of row.children) {
-    const animation = item.animate(frames, {duration: 500, easing: 'ease'});
-    if (item === first) animation.onfinish = animation.oncancel = finish;
-  }
-}
-function markReview() {
-  const index = Number($('.reviews').firstElementChild.dataset.index);
-  $$('#review-dots button').forEach((button, i) => button.setAttribute('aria-pressed', i === index));
-}
-function movePartners(step) {
-  rotateRow($('#partners'), step);
-}
-function swipe(node, handler) {
-  let start;
-  node.addEventListener('pointerdown', event => { start = [event.clientX, event.clientY]; });
-  node.addEventListener('pointercancel', () => { start = null; });
-  node.addEventListener('pointerup', event => {
-    if (!start) return;
-    const dx = event.clientX - start[0];
-    const dy = event.clientY - start[1];
-    start = null;
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
-    handler(dx < 0 ? 1 : -1);
-    const cancelClick = event => event.stopPropagation();
-    node.addEventListener('click', cancelClick, { once: true, capture: true });
-    setTimeout(() => node.removeEventListener('click', cancelClick, true), 350);
-  });
-}
 function review(index) {
   const card = element('article', undefined, 'review surface');
   const title = element('div');
@@ -312,7 +270,11 @@ function renderSections() {
 function fillDialog(key, panel = $('#dialog-content')) {
   const standalone = panel.id !== 'dialog-content';
   panel.replaceChildren();
-  if (!standalone) $('#dialog-title').textContent = t[key];
+  if (!standalone) {
+    dialog.classList.toggle('range-dialog', key === 'ranges');
+    $('#dialog-title').textContent = t[key];
+    $('.close-dialog').textContent = key === 'ranges' ? 'OK' : t.ok;
+  }
   const paragraph = text => panel.append(element('p', text));
   const list = element('div', undefined, 'dialog-list');
   const related = (...keys) => {
@@ -333,6 +295,20 @@ function fillDialog(key, panel = $('#dialog-content')) {
     });
   };
   switch (key) {
+    case 'ranges': {
+      const tiles = element('div', undefined, 'range-tiles');
+      tiles.id = 'ranges';
+      rangeInfo().forEach((range, i) => {
+        const tile = action('', 'range', i, i === rangeIndex());
+        const from = symbol(selected.from);
+        const to = symbol(selected.to);
+        tile.append(element('span', printNumber(range.min) + ' - ' + printNumber(range.max) + ' ' + from),
+          element('small', t.rate + ': 1 ' + from + ' - ' + printNumber(factor()) + ' ' + to));
+        tiles.append(tile);
+      });
+      panel.append(tiles);
+      break;
+    }
     case 'exchange':
     case 'copy':
       panel.append(element('strong', summary()));
@@ -501,8 +477,8 @@ function closeList(focus = false) {
   const list = openTrigger.nextElementSibling;
   list.classList.remove('searching');
   document.body.classList.remove('sheet-open');
-  const query = list.querySelector('input');
-  if (query) query.value = '';
+  list.parentElement.querySelector('.selector-search')?.remove();
+  list.style.removeProperty('--available');
   openTrigger.setAttribute('aria-expanded', 'false');
   openTrigger.nextElementSibling.inert = true;
   const trigger = openTrigger;
@@ -527,6 +503,15 @@ rulesContainer.addEventListener('pointerleave', () => {
     if (openTrigger === rulesTrigger && !$('#rules').contains(document.activeElement)) closeList();
   }, 170);
 });
+function placeList(trigger) {
+  const list = trigger.nextElementSibling;
+  const bounds = trigger.getBoundingClientRect();
+  const below = window.innerHeight - bounds.bottom - 16;
+  const above = bounds.top - $('header').offsetHeight - 16;
+  const up = below < Math.min(list.scrollHeight + 2, 502) && below < above;
+  list.classList.toggle('above', up);
+  list.style.setProperty('--available', Math.max(100, up ? above : below) + 'px');
+}
 function toggleList(trigger, keyboard = false) {
   const same = openTrigger === trigger;
   closeList();
@@ -541,13 +526,15 @@ function toggleList(trigger, keyboard = false) {
     document.body.classList.toggle('sheet-open', smallScreen.matches);
   }
   list.inert = false;
-  const bounds = trigger.getBoundingClientRect();
-  const below = window.innerHeight - bounds.bottom;
-  list.classList.toggle('above', below < list.offsetHeight + 10 && below < bounds.top - 75);
+  if (isCurrency && !smallScreen.matches) placeList(trigger);
   const option = list.querySelector(':scope > button[aria-pressed=true]') || list.querySelector('button, a');
   if (!isCurrency) list.scrollTop = option.offsetTop - list.clientHeight / 2;
   if (isCurrency && smallScreen.matches) list.querySelector('.close-list').focus({ preventScroll: true });
-  else if (keyboard) option.focus();
+  else if (isCurrency) {
+    const field = trigger.parentNode.querySelector('.selector-search');
+    field.focus({preventScroll:true});
+    field.select();
+  } else if (keyboard) option.focus();
 }
 function menu(open, focus = true) {
   if (open) {
@@ -558,6 +545,7 @@ function menu(open, focus = true) {
   document.body.classList.toggle('menu-open', open);
   $('#burger').setAttribute('aria-expanded', open);
   $$('main,footer,.notice,.chat,.brand,.status,.skip').forEach(node => { node.inert = open; });
+  if (open) $('#navigation').scrollTop = 0;
   if (focus) $('#burger').focus({ preventScroll: true });
 }
 function dismissNotice(remember) {
@@ -583,7 +571,11 @@ function activate(button, event) {
   if ('closeChat' in data) return supportChat.close();
   if ('resetChat' in data) return supportChat.begin();
   if ('reply' in data) return supportChat.reply(data.reply);
-  if ('filter' in data) return selectOption(button);
+  if ('filter' in data) return;
+  if ('range' in data) {
+    selectOption(button);
+    return closeDialog();
+  }
   if (button.closest('.options')) closeList(true);
   if (button.matches('nav button') && document.body.classList.contains('menu-open')) menu(false);
   if (button.matches('.close,.close-dialog')) return closeDialog();
@@ -620,25 +612,22 @@ function activate(button, event) {
     if (dialog.open) closeDialog(() => selectPair(Number(data.pair)));
     else selectPair(Number(data.pair));
   }
-  if (['from','to','range','limit'].some(key => key in data)) return selectOption(button);
+  if (['from','to','limit'].some(key => key in data)) return selectOption(button);
   if ('page' in data) {
-    page = Number(data.page);
-    renderPairs();
-    if (!event.detail) $$('#dots button')[page].focus();
+    pairRow.finish();
+    const start = Number($('#pairs').firstElementChild.dataset.pair);
+    const delta = Number(data.page) * 2 - start;
+    if (delta) pairRow.step(Math.abs(delta) > 2 ? delta - Math.sign(delta) * 4 : delta);
   }
   if ('review' in data) {
-    const node = $('.reviews');
-    if (node.dataset.moving) return;
-    const target = Number(data.review);
-    const delta = (target - Number(node.firstElementChild.dataset.index) + reviewDates.length) % reviewDates.length;
-    if (delta === 1 || delta === reviewDates.length - 1) rotateRow(node, delta === 1 ? 1 : -1);
-    else {
-      for (let i = 0; i < delta; i++) node.append(node.firstElementChild);
-      markReview();
-    }
+    reviewRow.finish();
+    const count = reviewDates.length;
+    const start = Number($('.reviews').firstElementChild.dataset.index);
+    const delta = Number(data.review) - start;
+    if (delta) reviewRow.step(Math.abs(delta) > count / 2 ? delta - Math.sign(delta) * count : delta);
   }
-  if (data.shift) shiftBanner(Number(data.shift));
-  if (data.move) movePartners(Number(data.move));
+  if (data.shift) bannerRow.step(Number(data.shift));
+  if (data.move) partnerRow.step(Number(data.move));
 }
 document.addEventListener('click', event => {
   if (document.body.classList.contains('sheet-open') && !openTrigger?.parentNode.contains(event.target)) {
@@ -703,20 +692,24 @@ document.addEventListener('keydown', event => {
   }
   const list = openTrigger?.nextElementSibling;
   if (list?.classList.contains('currencies')) {
-    const search = list.querySelector('input');
+    const search = list.parentElement.querySelector('input');
+    const visible = [...list.querySelectorAll(':scope > button:not([hidden])')];
     if (event.target === search) {
-      const visible = [...list.querySelectorAll(':scope > button:not([hidden])')];
-      if (event.key === 'Enter' && visible.length) visible[0].click();
-      if (event.key === 'ArrowDown' && visible.length) {
+      if (event.key === 'Enter' && visible.length) {
         event.preventDefault();
-        visible[0].focus();
+        visible[0].click();
+      }
+      if (['ArrowDown','ArrowUp'].includes(event.key) && visible.length) {
+        event.preventDefault();
+        const option = event.key === 'ArrowDown' ? visible[0] : visible.at(-1);
+        option.focus();
+        option.scrollIntoView({block:'nearest',behavior:'instant'});
       }
       if (event.key !== 'Tab') return;
     } else if (/^[\p{L}\d]$/u.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
-      list.classList.add('searching');
-      search.value += event.key;
-      search.focus();
+      search.focus({preventScroll:true});
+      search.value = event.key;
       search.dispatchEvent(new Event('input'));
       return;
     }
@@ -737,6 +730,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'ArrowDown') index = (index + 1) % items.length;
   if (event.key === 'ArrowUp') index = (index + items.length - 1) % items.length;
   items[index].focus();
+  if (list.classList.contains('currencies')) items[index].scrollIntoView({block:'nearest',behavior:'instant'});
 });
 mobileMenu.addEventListener('change', () => {
   document.body.classList.remove('drawer-ready');
@@ -747,12 +741,6 @@ reducedMotion.addEventListener('change', () => {
   scheduleBanner();
 });
 document.addEventListener('visibilitychange', scheduleBanner);
-for (const name of ['mouseenter','mouseleave','focusin','focusout']) {
-  $('.banner').addEventListener(name, () => requestAnimationFrame(scheduleBanner));
-}
-swipe($('.banner'), shiftBanner);
-swipe($('#partners'), movePartners);
-swipe($('.reviews'), step => rotateRow($('.reviews'), step));
 bindSections();
 try { $('.notice').hidden = sessionStorage.getItem('ua-demo.notice') === 'closed'; }
 catch { $('.notice').hidden = false; }

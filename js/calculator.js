@@ -67,10 +67,6 @@ function updateLimits() {
   const ranges = rangeInfo();
   const { min, max } = ranges[index];
   $('.range').textContent = t.range + ': ' + (index + 1);
-  $('#ranges').replaceChildren(...ranges.map((range, i) => {
-    const label = (i + 1) + ' · ' + printNumber(range.min) + ' – ' + formatLimit(range.max);
-    return action(label, 'range', i, i === index);
-  }));
   for (const id of ['give','receive']) {
     const f = id === 'give' ? 1 : factor();
     const lower = action(t.min + ': ' + (min * f < 0.001 ? printNumber(min * f) : formatLimit(min * f)), 'limit', 'min');
@@ -180,7 +176,7 @@ function inGroup(id, group) {
     default: return group === symbol(id);
   }
 }
-function renderList(side, group = 'all') {
+function renderList(side) {
   const list = $('#' + side + '-list');
   const search = element('div', undefined, 'searchbar');
   const input = element('input');
@@ -193,15 +189,27 @@ function renderList(side, group = 'all') {
   const close = action('', 'cancelList', '');
   close.className = 'close-list';
   close.setAttribute('aria-label', t.close);
-  search.append(element('b', t.demo), close, input);
+  const mobile = smallScreen.matches;
+  const selectedLabel = currencyName(selected[side]);
+  input.value = selectedLabel;
+  input.setAttribute('aria-controls', list.id);
+  if (mobile) {
+    search.append(element('b', t.demo), close, input);
+  } else {
+    input.className = 'selector-search';
+    input.setAttribute('role','combobox');
+    input.setAttribute('aria-expanded','true');
+    input.setAttribute('aria-autocomplete','list');
+    list.after(input);
+  }
   const filters = element('div', undefined, 'filters');
   const buttons = [];
+  let group = 'all';
   for (const key of categoryOrder[side].split(' ')) {
     if (!choices[side].some(id => inGroup(id, key))) continue;
     filters.append(action(t[key] || key, 'filter', key, key === group));
   }
   for (const id of choices[side]) {
-    if (!inGroup(id, group)) continue;
     const option = action(currencyName(id), side, id, id === selected[side]);
     option.prepend(currencyIcon(id));
     buttons.push(option);
@@ -209,28 +217,54 @@ function renderList(side, group = 'all') {
   const empty = element('p', t.empty, 'empty');
   empty.hidden = true;
   empty.setAttribute('role','status');
-  list.replaceChildren(search, filters, ...buttons, empty);
-  list.scrollTop = 0;
-  input.addEventListener('input', () => {
-    input.value = input.value.replace(/[^\p{L}\p{M}\d .()/-]/gu, '').replace(/\d{5,}/g, '');
-    const query = input.value.trim().toLocaleLowerCase(language);
+  list.replaceChildren(...(mobile ? [search] : []), filters, ...buttons, empty);
+  let searching = mobile;
+  function refresh() {
+    const query = searching ? input.value.trim().toLocaleLowerCase(language) : '';
+    const matches = [];
     let count = 0;
     for (const btn of buttons) {
-      btn.hidden = !btn.textContent.toLocaleLowerCase(language).includes(query);
+      const id = Number(btn.dataset[side]);
+      const match = !query || btn.textContent.toLocaleLowerCase(language).includes(query);
+      if (match) matches.push(id);
+      btn.hidden = !match || !inGroup(id, group);
       if (!btn.hidden) count++;
+    }
+    for (const chip of filters.children) {
+      const key = chip.dataset.filter;
+      chip.hidden = key !== 'all' && key !== group && !!query && !matches.some(id => inGroup(id, key));
     }
     empty.hidden = count > 0;
     list.scrollTop = 0;
+    if (!mobile) {
+      placeList($('#' + side));
+      list.style.setProperty('--filters', filters.offsetHeight + 'px');
+    }
+  }
+  input.addEventListener('focus', () => input.select());
+  input.addEventListener('pointerup', () => {
+    if (input.value === selectedLabel) input.select();
   });
+  input.addEventListener('input', () => {
+    input.value = input.value.replace(/[^\p{L}\p{M}\d .()/-]/gu, '').replace(/\d{5,}/g, '');
+    searching = true;
+    refresh();
+  });
+  filters.addEventListener('click', event => {
+    const button = event.target.closest('[data-filter]');
+    if (!button) return;
+    group = button.dataset.filter;
+    if (input.value === selectedLabel) {
+      searching = false;
+      if (mobile) input.value = '';
+    }
+    for (const item of filters.children) item.setAttribute('aria-pressed', item === button);
+    refresh();
+  });
+  refresh();
 }
 function selectOption(button) {
   const data = button.dataset;
-  if ('filter' in data) {
-    const side = openTrigger.id;
-    renderList(side, data.filter);
-    $('#' + side + '-list [aria-pressed=true]').focus({ preventScroll: true });
-    return;
-  }
   if ('from' in data || 'to' in data) {
     const side = 'from' in data ? 'from' : 'to';
     selected[side] = Number(data[side]);

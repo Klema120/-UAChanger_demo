@@ -126,6 +126,7 @@ function bindSections() {
     frame = requestAnimationFrame(() => {
       fitTopbar();
       if (openTrigger && !openTrigger.getClientRects().length) closeList();
+      if (openTrigger?.matches('#from, #to') && !smallScreen.matches) placeList(openTrigger);
     });
   });
   document.fonts.ready.then(fitTopbar);

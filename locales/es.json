@@ -28,6 +28,7 @@
   "from": "Envías",
   "to": "Recibes",
   "range": "Tramo",
+  "ranges": "Rangos de cambio",
   "min": "mín.",
   "max": "máx.",
   "copy": "Copiar ejemplo",

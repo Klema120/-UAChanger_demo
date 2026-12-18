@@ -604,6 +604,7 @@ function activate(button, event) {
   if (data.info) return showDialog(data.info);
   if ('auto' in data) {
     autoplay = !autoplay;
+    if (autoplay) partnerRow.resume();
     button.setAttribute('aria-checked', autoplay);
     scheduleBanner();
     return;

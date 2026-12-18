@@ -5,6 +5,7 @@ function carousel(view, track, update = () => {}) {
   let drag, playing, commit;
   const continuous = view.hasAttribute('data-continuous');
   let holdFrame, wheelTimer;
+  let parked = 0;
   let before = 0;
   let blockClick = false;
   let lastWheel = -Infinity;
@@ -56,9 +57,11 @@ function carousel(view, track, update = () => {}) {
   function step(count, automatic = false) {
     if (drag || !view.offsetWidth) return;
     if (automatic && (playing || performance.now() < pauseUntil || view.matches(':hover,:focus-within'))) return;
-    if (!automatic) pauseUntil = performance.now() + 5200;
+    if (!automatic) pauseUntil = continuous ? Infinity : performance.now() + 5200;
     finish();
-    slideBy(count);
+    const offset = parked;
+    parked = 0;
+    slideBy(count, offset);
   }
   // Recycle each fully traversed item and keep only the fractional offset.
   // The track stays within one stride of the viewport, even after many laps.
@@ -80,24 +83,33 @@ function carousel(view, track, update = () => {}) {
     position(drag.dx - before * distance);
   }
   function hold(time) {
-    if (!drag?.active || !drag.direction) return;
-    // Let the pointer lead. Resume motion when it rests after a swipe.
+    if (!drag || drag.wheel) return;
+    // Holding either half also works without moving the mouse or finger.
     const elapsed = Math.min(40, Math.max(0, time - drag.resumeAt));
     if (elapsed) {
+      if (!drag.held) {
+        drag.active = drag.held = blockClick = true;
+        view.classList.add('dragging');
+      }
       drag.resumeAt = time;
-      drag.long = true;
-      scrollByPixels(drag.direction * drag.distance * 1.6 * elapsed / 1000);
+      scrollByPixels(drag.direction * drag.distance * 2.4 * elapsed / 1000);
     }
     holdFrame = requestAnimationFrame(hold);
   }
   function settle(cancelled) {
     cancelAnimationFrame(holdFrame);
     clearTimeout(wheelTimer);
-    const {active, dx, distance, long} = drag;
+    const {active, dx, distance, long, held} = drag;
     drag = null;
     view.classList.remove('dragging');
     if (!active) return;
-    pauseUntil = performance.now() + 5200;
+    pauseUntil = continuous ? Infinity : performance.now() + 5200;
+    // A held strip stops at the exact pixel where the pointer was released.
+    if (held || (continuous && cancelled)) {
+      parked = dx;
+      return;
+    }
+    parked = 0;
     const threshold = long ? distance / 2 : Math.min(42, distance * .16);
     const passed = !cancelled && Math.abs(dx) >= threshold;
     slideBy(passed ? -Math.sign(dx) : 0, dx, distance);
@@ -109,7 +121,13 @@ function carousel(view, track, update = () => {}) {
     finish();
     const distance = stride();
     if (!distance) return;
-    drag = {id:event.pointerId, x:event.clientX, y:event.clientY, lastX:event.clientX, dx:0, distance, active:false};
+    drag = {id:event.pointerId, x:event.clientX, y:event.clientY, lastX:event.clientX, dx:parked, distance, active:false};
+    if (continuous) {
+      const bounds = view.getBoundingClientRect();
+      drag.direction = event.clientX >= bounds.left + bounds.width / 2 ? -1 : 1;
+      drag.resumeAt = performance.now() + 180;
+      holdFrame = requestAnimationFrame(hold);
+    }
     const target = continuous ? view : event.target;
     target.setPointerCapture(event.pointerId);
   }
@@ -119,24 +137,18 @@ function carousel(view, track, update = () => {}) {
     const dy = event.clientY - drag.y;
     if (!drag.active) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 5) return;
-      if (Math.abs(dx) <= Math.abs(dy)) { drag = null; return; }
+      if (Math.abs(dx) <= Math.abs(dy)) { settle(true); return; }
       drag.active = blockClick = true;
       view.classList.add('dragging');
       view.setPointerCapture(event.pointerId);
     }
     if (continuous) {
       const delta = event.clientX - drag.lastX;
-      if (!delta) return;
+      if (Math.abs(delta) < 2) return;
       drag.lastX = event.clientX;
       scrollByPixels(delta);
-      drag.resumeAt = performance.now() + 140;
-      if (Math.abs(dx) >= 16 || drag.long) {
-        if (!drag.direction) holdFrame = requestAnimationFrame(hold);
-        drag.direction = Math.sign(delta);
-      } else {
-        cancelAnimationFrame(holdFrame);
-        drag.direction = 0;
-      }
+      drag.resumeAt = performance.now() + 110;
+      drag.direction = Math.sign(delta);
       return;
     }
     const distance = drag.distance;
@@ -176,7 +188,7 @@ function carousel(view, track, update = () => {}) {
         finish();
         const distance = stride();
         if (!distance) return;
-        drag = {wheel:true, active:true, dx:0, distance};
+        drag = {wheel:true, active:true, dx:parked, distance};
       }
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? drag.distance : 1;
       scrollByPixels(-dx * unit);
@@ -194,14 +206,18 @@ function carousel(view, track, update = () => {}) {
     clearTimeout(wheelTimer);
     finish();
     prepare(0);
+    parked = 0;
     drag = null;
     view.classList.remove('dragging');
     track.style.transform = '';
   }
   if (continuous) {
-    window.addEventListener('blur', reset);
+    const stop = () => { if (drag) settle(true); };
+    view.addEventListener('contextmenu', event => { if (drag) event.preventDefault(); });
+    window.addEventListener('blur', stop);
     window.addEventListener('hashchange', reset);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
   }
-  return {step, finish, reset};
+  function resume() { pauseUntil = 0; }
+  return {step, finish, reset, resume};
 }

@@ -10,6 +10,11 @@
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
   <script defer src="js/locales.js"></script>
+  <link rel="stylesheet" href="css/icons.css">
+  <script defer src="js/catalogue.js"></script>
+  <script defer src="js/calculator.js"></script>
+  <script defer src="js/support.js"></script>
+  <script defer src="js/sections.js"></script>
   <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -17,8 +22,13 @@
   <a class="skip" href="#preview" data-i="skip"></a>
   <header class="stripe">
     <div class="wrap topbar">
-      <a class="brand" href="#home" data-label="home"><img src="assets/images/uachanger.svg" width="216" height="31" alt="UAchanger"></a>
-      <button class="status" data-info="demo" data-tip="about"><b data-i="demo"></b><span data-i="offline"></span></button>
+      <div class="brand">
+        <a href="#home" data-label="home"><img src="assets/images/uachanger.svg" width="216" height="31" alt="UAchanger"></a>
+        <button class="demo-tag" data-info="demo" data-tip="about" data-i="demo"></button>
+      </div>
+      <button class="status" data-chat data-tip="chatTitle" data-label="chatTitle" aria-controls="support-chat" aria-expanded="false">
+        <span data-i="operator"></span><span data-i="online"></span>
+      </button>
       <button id="burger" data-label="menu" aria-expanded="false" aria-controls="navigation"><i></i></button>
       <nav id="navigation" data-label="menu">
         <div class="links">
@@ -29,8 +39,12 @@
             <button class="chevron" data-i="rules" aria-expanded="false" aria-controls="rules"></button>
             <div id="rules" class="options" inert></div>
           </div>
-          <button data-info="aml" data-i="aml"></button>
-          <button data-info="deposit" data-i="deposit"></button>
+          <a href="#aml" data-i="aml"></a>
+          <a href="#deposit" data-i="deposit"></a>
+        </div>
+        <div class="drop more-actions">
+          <button data-label="menu" aria-expanded="false" aria-controls="extra-menu"><i></i></button>
+          <div class="options" id="extra-menu" inert></div>
         </div>
         <div class="account">
           <button data-info="login" data-i="login"></button>
@@ -45,6 +59,7 @@
   </header>
   <div class="scrim"></div>
   <main>
+    <section id="material" class="wrap" tabindex="-1" hidden></section>
     <div class="stripe hero">
       <div class="wrap">
         <section class="banner" data-label="highlights">
@@ -78,22 +93,18 @@
             </div>
             <div class="drop">
               <button id="from" class="field chevron" aria-labelledby="from-label from" aria-expanded="false" aria-controls="from-list"></button>
-              <div id="from-list" class="options" inert></div>
+              <div id="from-list" class="options currencies" inert></div>
             </div>
-            <div class="drop">
-              <button id="give" class="field amount" aria-expanded="false" aria-controls="give-list" data-tip="samples"></button>
-              <div id="give-list" class="options" inert></div>
-            </div>
+            <input id="give" class="field amount" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
+                   placeholder="0.00" maxlength="17" aria-labelledby="from-label from" aria-describedby="give-limits" data-tip="samples">
             <div class="limits" id="give-limits"></div>
             <span id="to-label" data-i="to"></span>
             <div class="drop">
               <button id="to" class="field chevron" aria-labelledby="to-label to" aria-expanded="false" aria-controls="to-list"></button>
-              <div id="to-list" class="options" inert></div>
+              <div id="to-list" class="options currencies" inert></div>
             </div>
-            <div class="drop">
-              <button id="receive" class="field amount" aria-expanded="false" aria-controls="receive-list" data-tip="samples"></button>
-              <div id="receive-list" class="options" inert></div>
-            </div>
+            <input id="receive" class="field amount" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
+                   placeholder="0.00" maxlength="17" aria-labelledby="to-label to" aria-describedby="receive-limits" data-tip="samples">
             <div class="limits" id="receive-limits"></div>
             <button class="primary" data-info="exchange" aria-haspopup="dialog" data-i="exchange"></button>
             <p id="rate" aria-live="polite"></p>
@@ -102,12 +113,12 @@
       </div>
     </div>
     <div class="wrap sections">
-      <section id="reviews">
+      <section id="home-reviews">
         <div class="heading"><h2 data-i="reviews"></h2><button class="primary" data-info="allReviews" data-i="allReviews"></button></div>
         <div class="reviews grid"></div>
         <div class="mobile-dots" id="review-dots"></div>
       </section>
-      <section id="news">
+      <section id="home-news">
         <div class="heading"><h2 data-i="news"></h2><button class="primary" data-info="allNews" data-i="allNews"></button></div>
         <div class="news grid"></div>
       </section>
@@ -137,7 +148,7 @@
       </div>
       <div class="contacts">
         <button data-info="contacts"><img src="assets/icons/email.svg" width="20" height="20" alt=""><span data-i="mail"></span></button>
-        <button data-info="support"><img src="assets/icons/telegram.svg" width="20" height="20" alt=""><span data-i="support"></span></button>
+        <button data-chat aria-controls="support-chat" aria-expanded="false"><img src="assets/icons/telegram.svg" width="20" height="20" alt=""><span data-i="support"></span></button>
       </div>
       <div class="schedule">
         <p data-i="schedule"></p>
@@ -148,9 +159,26 @@
   </footer>
   <aside class="notice" data-label="privacy" hidden>
     <div><img src="assets/icons/cookie.svg" width="40" height="40" alt=""><strong data-i="notice"></strong></div>
-    <div><button id="dismiss" data-i="ok"></button><button data-info="privacy" data-i="more"></button></div>
+    <div><button id="dismiss" data-i="accept"></button><button id="decline" data-i="decline"></button></div>
   </aside>
-  <button class="chat" data-info="support" data-label="support" data-tip="support"></button>
+  <button class="chat" data-chat aria-controls="support-chat" aria-expanded="false" data-label="chatTitle" data-tip="chatTitle"></button>
+  <aside id="support-chat" role="dialog" aria-labelledby="chat-title" hidden>
+    <div class="chat-head">
+      <div class="avatar"><img src="assets/images/consultant.svg" width="40" height="40" alt=""></div>
+      <div>
+        <strong id="chat-title" data-i="agent"></strong>
+        <span data-i="chatTitle"></span>
+      </div>
+      <button data-close-chat data-label="close" class="chat-close"></button>
+    </div>
+    <div class="chat-note" data-i="chatNote"></div>
+    <div id="thread" role="log" aria-live="polite" aria-relevant="additions" tabindex="0" data-label="chatTitle"></div>
+    <div id="replies" data-label="replyChoices" role="group"></div>
+    <div class="chat-bottom">
+      <span data-i="replyChoices"></span>
+      <button data-reset-chat data-i="restart"></button>
+    </div>
+  </aside>
   <dialog aria-labelledby="dialog-title">
     <div class="dialog-top">
       <span data-i="demo"></span>

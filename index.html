@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ru" id="home">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>UAchanger — Демо</title>
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/locales.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <noscript>Для показа демоверсии включите JavaScript.</noscript>
+  <a class="skip" href="#preview" data-i="skip"></a>
+  <header class="stripe">
+    <div class="wrap topbar">
+      <a class="brand" href="#home" data-label="home"><img src="assets/images/uachanger.svg" width="216" height="31" alt="UAchanger"></a>
+      <button class="status" data-info="demo" data-tip="about"><b data-i="demo"></b><span data-i="offline"></span></button>
+      <button id="burger" data-label="menu" aria-expanded="false" aria-controls="navigation"><i></i></button>
+      <nav id="navigation" data-label="menu">
+        <div class="links">
+          <a href="#home" data-i="home" aria-current="location"></a>
+          <a href="#news" data-i="news"></a>
+          <a href="#reviews" data-i="reviews"></a>
+          <div class="drop">
+            <button class="chevron" data-i="rules" aria-expanded="false" aria-controls="rules"></button>
+            <div id="rules" class="options" inert></div>
+          </div>
+          <button data-info="aml" data-i="aml"></button>
+          <button data-info="deposit" data-i="deposit"></button>
+        </div>
+        <div class="account">
+          <button data-info="login" data-i="login"></button>
+          <button data-info="signup" data-i="signup"></button>
+        </div>
+        <div class="drop languages">
+          <button id="language" class="chevron" aria-expanded="false" aria-controls="languages" data-tip="chooseLanguage"></button>
+          <div id="languages" class="options" inert></div>
+        </div>
+      </nav>
+    </div>
+  </header>
+  <div class="scrim"></div>
+  <main>
+    <div class="stripe hero">
+      <div class="wrap">
+        <section class="banner" data-label="highlights">
+          <button class="arrow back" data-shift="-1" data-label="previous"></button>
+          <button id="slide" aria-haspopup="dialog"></button>
+          <button class="arrow next" data-shift="1" data-label="next"></button>
+        </section>
+        <div class="columns">
+          <div class="intro">
+            <div>
+              <h1 data-i="title"></h1>
+              <p><img src="assets/images/ua-mini.svg" width="72" height="22" alt="UAchanger">
+                <span data-i="intro"></span><br><span data-i="introLead"></span>
+                <img src="assets/images/ua-mini.svg" width="72" height="22" alt="UAchanger">
+                <span data-i="introEnd"></span>
+              </p>
+            </div>
+            <section class="popular">
+              <h2 data-i="popular"></h2>
+              <div id="pairs"></div>
+              <div id="dots"></div>
+            </section>
+          </div>
+          <section id="preview" class="surface" tabindex="-1" data-label="preview">
+            <button id="copy" data-label="copy" data-tip="copy"><img width="24" height="24" src="assets/icons/copy.svg" alt=""></button>
+            <div class="row"><span id="from-label" data-i="from"></span>
+              <div class="drop">
+                <button class="range" aria-expanded="false" aria-controls="ranges"></button>
+                <div id="ranges" class="options" inert></div>
+              </div>
+            </div>
+            <div class="drop">
+              <button id="from" class="field chevron" aria-labelledby="from-label from" aria-expanded="false" aria-controls="from-list"></button>
+              <div id="from-list" class="options" inert></div>
+            </div>
+            <div class="drop">
+              <button id="give" class="field amount" aria-expanded="false" aria-controls="give-list" data-tip="samples"></button>
+              <div id="give-list" class="options" inert></div>
+            </div>
+            <div class="limits" id="give-limits"></div>
+            <span id="to-label" data-i="to"></span>
+            <div class="drop">
+              <button id="to" class="field chevron" aria-labelledby="to-label to" aria-expanded="false" aria-controls="to-list"></button>
+              <div id="to-list" class="options" inert></div>
+            </div>
+            <div class="drop">
+              <button id="receive" class="field amount" aria-expanded="false" aria-controls="receive-list" data-tip="samples"></button>
+              <div id="receive-list" class="options" inert></div>
+            </div>
+            <div class="limits" id="receive-limits"></div>
+            <button class="primary" data-info="exchange" aria-haspopup="dialog" data-i="exchange"></button>
+            <p id="rate" aria-live="polite"></p>
+          </section>
+        </div>
+      </div>
+    </div>
+    <div class="wrap sections">
+      <section id="reviews">
+        <div class="heading"><h2 data-i="reviews"></h2><button class="primary" data-info="allReviews" data-i="allReviews"></button></div>
+        <div class="reviews grid"></div>
+        <div class="mobile-dots" id="review-dots"></div>
+      </section>
+      <section id="news">
+        <div class="heading"><h2 data-i="news"></h2><button class="primary" data-info="allNews" data-i="allNews"></button></div>
+        <div class="news grid"></div>
+      </section>
+      <section>
+        <div class="heading"><h2 data-i="partners"></h2></div>
+        <div class="surface partner-box">
+          <button class="arrow back" data-move="-1" data-label="previous"></button>
+          <div id="partners"></div>
+          <button class="arrow next" data-move="1" data-label="next"></button>
+        </div>
+      </section>
+      <div class="credits">
+        <div><span data-i="protected"></span><img src="assets/images/lyxon.svg" width="110" height="34" alt="Lyxon"></div>
+        <div><span data-i="powered"></span><img src="assets/images/lara-script.svg" width="140" height="34" alt="Lara Script"></div>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="copyright">
+        <small>© 2016–2026 <span data-i="copyright"></span></small>
+        <div>
+          <button data-i="privacy" data-info="privacy"></button>
+          <button data-i="directions" data-info="directions"></button>
+          <button data-i="agreement" data-info="agreement"></button>
+        </div>
+      </div>
+      <div class="contacts">
+        <button data-info="contacts"><img src="assets/icons/email.svg" width="20" height="20" alt=""><span data-i="mail"></span></button>
+        <button data-info="support"><img src="assets/icons/telegram.svg" width="20" height="20" alt=""><span data-i="support"></span></button>
+      </div>
+      <div class="schedule">
+        <p data-i="schedule"></p>
+        <span>9:00–23:00 (GMT+2) <span data-i="week"></span></span>
+        <span>10:00–21:00 (GMT+2) <span data-i="weekend"></span></span>
+      </div>
+    </div>
+  </footer>
+  <aside class="notice" data-label="privacy" hidden>
+    <div><img src="assets/icons/cookie.svg" width="40" height="40" alt=""><strong data-i="notice"></strong></div>
+    <div><button id="dismiss" data-i="ok"></button><button data-info="privacy" data-i="more"></button></div>
+  </aside>
+  <button class="chat" data-info="support" data-label="support" data-tip="support"></button>
+  <dialog aria-labelledby="dialog-title">
+    <div class="dialog-top">
+      <span data-i="demo"></span>
+      <button class="close" data-label="close" autofocus></button>
+    </div>
+    <h2 id="dialog-title"></h2>
+    <div id="dialog-content"></div>
+    <button class="primary close-dialog" data-i="ok"></button>
+  </dialog>
+  <div class="toast" role="status"></div>
+</body>
+</html>

@@ -8,15 +8,15 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>UAchanger — Демо</title>
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=reviews3">
-  <script defer src="js/locales.js?v=reviews3"></script>
+  <link rel="stylesheet" href="css/style.css?v=layout4">
+  <script defer src="js/locales.js?v=layout4"></script>
   <link rel="stylesheet" href="css/icons.css">
   <script defer src="js/catalogue.js"></script>
-  <script defer src="js/calculator.js?v=reviews3"></script>
+  <script defer src="js/calculator.js?v=layout4"></script>
   <script defer src="js/support.js"></script>
-  <script defer src="js/sections.js?v=reviews3"></script>
-  <script defer src="js/carousel.js?v=reviews3"></script>
-  <script defer src="js/app.js?v=reviews3"></script>
+  <script defer src="js/sections.js?v=layout4"></script>
+  <script defer src="js/carousel.js?v=layout4"></script>
+  <script defer src="js/app.js?v=layout4"></script>
 </head>
 <body>
   <noscript>Для показа демоверсии включите JavaScript.</noscript>
@@ -28,7 +28,7 @@
         <button class="demo-tag" data-info="demo" data-tip="about" data-i="demo"></button>
       </div>
       <button class="status" data-chat data-tip="chatTitle" data-label="chatTitle" aria-controls="support-chat" aria-expanded="false">
-        <span data-i="operator"></span><span data-i="online"></span>
+        <span data-i="operator"></span><span data-i="online"></span><span class="mode-label" data-i="onlineMode"></span>
       </button>
       <button id="burger" data-label="menu" aria-expanded="false" aria-controls="navigation"><i></i></button>
       <nav id="navigation" data-label="menu">
@@ -42,10 +42,6 @@
           </div>
           <a href="#aml" data-i="aml"></a>
           <a href="#deposit" data-i="deposit"></a>
-        </div>
-        <div class="drop more-actions">
-          <button data-label="menu" aria-expanded="false" aria-controls="extra-menu"><i></i></button>
-          <div class="options" id="extra-menu" inert></div>
         </div>
         <div class="account">
           <button data-info="login" data-i="login"></button>
@@ -80,7 +76,7 @@
             </div>
             <section class="popular">
               <h2 data-i="popular"></h2>
-              <div class="pair-window"><div class="track" id="pairs"></div></div>
+              <div class="pair-window" role="group" data-label="popular" aria-keyshortcuts="ArrowLeft ArrowRight"><div class="track" id="pairs"></div></div>
               <div id="dots"></div>
             </section>
           </div>
@@ -114,7 +110,6 @@
       <section id="home-reviews">
         <div class="heading"><h2 data-i="reviews"></h2><a class="primary" href="#reviews" data-i="allReviews"></a></div>
         <div class="review-window" data-multi tabindex="0" role="group" data-label="reviews" aria-keyshortcuts="ArrowLeft ArrowRight"><div class="track reviews"></div></div>
-        <div class="mobile-dots" id="review-dots"></div>
       </section>
       <section id="home-news">
         <div class="heading"><h2 data-i="news"></h2><a class="primary" href="#news" data-i="allNews"></a></div>
@@ -122,22 +117,22 @@
       </section>
       <section>
         <div class="heading"><h2 data-i="partners"></h2></div>
-        <div class="surface partner-box" data-continuous tabindex="0" role="group" data-label="partners">
+        <div class="surface partner-box" data-multi tabindex="0" role="group" data-label="partners">
           <button class="arrow back" data-move="-1" data-label="previous"></button>
           <div class="partner-window"><div class="track" id="partners"></div></div>
           <button class="arrow next" data-move="1" data-label="next"></button>
         </div>
       </section>
       <div class="credits">
-        <div><span data-i="protected"></span><img src="assets/images/lyxon.svg" width="110" height="34" alt="Lyxon"></div>
-        <div><span data-i="powered"></span><img src="assets/images/lara-script.svg" width="140" height="34" alt="Lara Script"></div>
+        <div><span data-label="protected" lang="en">Protected by</span><img src="assets/images/lyxon.svg" width="110" height="34" alt="Lyxon"></div>
+        <div><span data-label="powered" lang="en">Powered by</span><img src="assets/images/lara-script.svg" width="140" height="34" alt="Lara Script"></div>
       </div>
     </div>
   </main>
   <footer>
     <div class="wrap">
       <div class="copyright">
-        <small>© 2016–2026 <span data-i="copyright"></span></small>
+        <small>© 2016-2026 <span data-i="copyright"></span></small>
         <div>
           <button data-i="privacy" data-info="privacy"></button>
           <button data-i="directions" data-info="directions"></button>
@@ -150,8 +145,8 @@
       </div>
       <div class="schedule">
         <p data-i="schedule"></p>
-        <span>9:00–23:00 (GMT+2) <span data-i="week"></span></span>
-        <span>10:00–21:00 (GMT+2) <span data-i="weekend"></span></span>
+        <span>9:00-23:00 (GMT+2) <span data-i="week"></span></span>
+        <span>10:00 - 21:00 (GMT+2) <span data-i="weekend"></span></span>
       </div>
     </div>
   </footer>

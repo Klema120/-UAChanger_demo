@@ -3,17 +3,15 @@
 // Frozen numbers from the reference screen. No quote service is connected.
 // Identical symbols are kept at 1:1, including different labels for the same unit.
 const featured = [
-  { from: 2, to: 126, label: 'BANKOFAMERICA', factor: 45244.21253990 },
-  { from: 2, to: 86, label: 'RFBUAH', factor: 2199731.73754041 },
-  { from: 0, to: 46, label: 'CARDUSD', factor: 0.982724 },
-  { from: 0, to: 86, label: 'RFBUAH', factor: 39.607128 }
+  { from: 2, to: 126, label: 'BANKOFAMERICA', factor: 45466.26155087 },
+  { from: 2, to: 86, label: 'RFBUAH', factor: 2201049.34977605 }
 ];
 const mockFactors = [0.975312, 1.07483, 2.46108, 0.5834, 1.348293, 3.1248, 0.8317];
 const selected = { from: 0, to: 46 };
 const sampleRanges = [
   { min: 150, max: 250, rate: 0.91884694 },
   { min: 250, max: 508, rate: 0.945380488 },
-  { min: 508, max: 263000, rate: 0.982724 }
+  { min: 508, max: 263000, rate: 0.98499968 }
 ];
 const isSample = () => selected.from === 0 && selected.to === 46;
 let activeAmount = 'give';
@@ -75,7 +73,7 @@ function updateLimits() {
   $('.range').dataset.rangeIndex = index;
   const ranges = rangeInfo();
   const rate = ranges[index].rate ?? factor();
-  $('#rate').textContent = t.exchangeRate + ': 1 ' + symbol(selected.from) + ' = ' + printNumber(rate, 9) + ' ' + symbol(selected.to);
+  $('#rate').textContent = t.exchangeRate + ': 1 ' + symbol(selected.from) + ' = ' + printNumber(rate, 9) + '\u00a0' + symbol(selected.to);
   $('.range').textContent = t.range + ': ' + (index + 1);
   for (const id of ['give','receive']) {
     const [min, max] = displayLimits(id, ranges[index]);
@@ -86,7 +84,7 @@ function updateLimits() {
 }
 function displayLimits(id, range) {
   // The initial screen shows overall bounds, not the current tile's edges.
-  if (isSample()) return id === 'give' ? [150, 264570.724] : [137.827, 260000];
+  if (isSample()) return id === 'give' ? [150, 263959.477] : [138.146, 260000];
   const scale = id === 'give' ? 1 : factor();
   return [range.min * scale, range.max * scale];
 }

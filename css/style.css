@@ -117,8 +117,7 @@ header { position: sticky; top: 0; z-index: 10; background: white }
 .status span { font: inherit; line-height: 1.2 }
 .status[aria-expanded=true] { border-color: var(--primary) }
 .links .chevron[aria-expanded=true] { color: var(--primary) }
-.more-actions { display: none; order: 3 }
-#extra-menu { left: auto; right: 0; min-width: 162px }
+.status .mode-label { display: none }
 #rules a { display: block; padding: 11px 12px; text-align: left; width: 100% }
 #rules a:is(:hover, :focus-visible) { background: #dee4ee; color: var(--deep) }
 @keyframes header-line {
@@ -176,19 +175,20 @@ header { position: sticky; top: 0; z-index: 10; background: white }
   .topbar[data-fit="tight"] #language { padding-inline: 6px }
   .topbar[data-tight="account"] .brand { margin-right: clamp(32px, 100vw - 993px, 48px) }
   .topbar[data-tight="account"] .account button { padding-inline: 3px }
-  .topbar[data-tight="account"] #language { font-size: 0; gap: 4px; padding-inline: 5px }
-  .topbar[data-tight="account"] #language::before { content: attr(data-code); font-size: 13px }
-  .topbar[data-tight="account"] #language::after { width: 10px }
-  .topbar[data-fit="more"] .account, .topbar[data-fit="more"] .languages { display: none }
-  .topbar[data-fit="more"] .status { flex-direction: column; width: auto; flex-wrap: nowrap }
-  .topbar[data-fit="more"] .more-actions { display: block; margin-left: auto; padding-left: 6px; flex: none }
-  .more-actions > button { position: relative; display: grid; width: 38px; height: 38px; place-items: center }
-  .more-actions > button:hover { background: var(--muted) }
-  .more-actions > button i { width: 4px; height: 4px; background: currentColor; border-radius: 50%; box-shadow: -7px 0 currentColor,7px 0 currentColor }
-  .topbar[data-fit="more"][data-tight] .brand { margin-right: 16px }
+  .topbar[data-tight] #language { font-size: 0; gap: 4px; padding-inline: 5px }
+  .topbar[data-tight] #language::before { content: attr(data-code); font-size: 13px }
+  .topbar[data-tight] #language::after { width: 10px }
   .topbar[data-tight] .links > a, .topbar[data-tight] .links .chevron { padding-inline: 6px }
   .topbar[data-tight] .status { padding-inline: 8px }
-  .topbar[data-tight="min"] .links > a, .topbar[data-tight="min"] .links .chevron { padding-inline: 4px }
+  .topbar:is([data-tight="compact"],[data-tight="min"]) .brand { margin-right: 12px }
+  .topbar:is([data-tight="compact"],[data-tight="min"]) :is(.links > a,.links .chevron,.account button) {
+    font-size: clamp(12px, 1.25vw, 13px);
+    padding-inline: 3px;
+  }
+  .topbar[data-tight="min"] :is(.links > a,.links .chevron,.account button) { font-size: 12px; padding-inline: 3px }
+  .topbar[data-tight="min"] .brand img { width: 200px }
+  .topbar:is([data-tight="compact"],[data-tight="min"]) .status { flex-flow: column nowrap; width: auto; font-size: 13px; padding-inline: 5px }
+  .topbar[data-tight="min"] .status { font-size: 12px }
   #rules {
     top: calc(100% + 20px);
     left: 50%;
@@ -283,7 +283,7 @@ header { position: sticky; top: 0; z-index: 10; background: white }
 .topbar[data-fit="tight"] #languages { left: auto; right: 0; translate: 0 }
 #burger, .scrim { display: none }
 
-/* Localized banner. Only the artwork is taken from the image strips. */
+/* Match the proportions of the local banner artwork. */
 .hero { padding-top: 14px }
 .banner {
   position: relative;
@@ -291,31 +291,12 @@ header { position: sticky; top: 0; z-index: 10; background: white }
   aspect-ratio: 2148 / 223;
   isolation: isolate;
   overflow: hidden;
-  border-radius: 2.1% / 20%;
-  background: #051638;
-  color: #fafafa;
   touch-action: pan-y;
 }
-.slide-frame {
-  position: relative;
-  display: grid;
-  width: 100%;
-  height: 100%;
-  align-items: center;
-  text-align: left;
-  grid-template-columns: 37% 28% 35%;
-  background: linear-gradient(110deg,#011a45,#040e2c 39%,#041537 60%,#030f2d);
-  font-size: 2.14cqw;
-  line-height: 1.05;
-  letter-spacing: .005em;
-  font-weight: 820;
-  font-variant-numeric: lining-nums;
-}
-/* Preserve each language's original banner proportions. */
-.banner:has(.artwork) { border-radius: 0; background: transparent }
-.slide-frame.artwork { display: flex; align-items: flex-start; background: none; overflow: hidden }
-.slide-frame.artwork img { width: 100%; height: auto; user-select: none }
-.slide-frame.artwork::after { display: none }
+html:lang(uk) .banner { aspect-ratio: 2148 / 221 }
+html:is(:lang(en), :lang(pt), :lang(es)) .banner { aspect-ratio: 2148 / 226 }
+.slide-frame { display: flex; align-items: flex-start; width: 100%; height: 100%; min-width: 0; overflow: hidden }
+.slide-frame img { width: 100%; height: auto; user-select: none }
 .banner .arrow { width: min(80px, 8%); height: 44px; top: calc(50% - 22px); color: white }
 .banner .back { left: min(10px, 2%) }
 .banner .next { right: min(10px, 2%) }
@@ -327,46 +308,6 @@ header { position: sticky; top: 0; z-index: 10; background: white }
 }
 .slide-frame:focus-visible, .banner .arrow:focus-visible { outline: 2px solid white; outline-offset: -4px }
 .slide-frame:active { scale: 1 }
-.slide-frame::after { content: ""; position: absolute; width: 1.3%; right: 1%; height: 125%; background: #ffd300; transform: skew(-23deg) }
-.slide-frame > span { height: 77%; display: flex; justify-content: center; flex-direction: column; position: relative }
-.slide-frame > span + span { border-left: .12cqw solid #fff9 }
-.slide-frame .first { padding-left: 14.4cqw }
-.slide-frame .first::before, .feature i {
-  content: "";
-  position: absolute;
-  left: 1.4cqw;
-  width: 12.5cqw;
-  height: 8.6cqw;
-  background: url(../assets/images/banner.webp) -1.5cqw -1cqw/100cqw auto no-repeat;
-  mask-image: radial-gradient(ellipse 75% 75%,black 73%, transparent 98%);
-}
-.slide-frame mark { align-self: flex-start; background: #ffd900; border-radius: 40px; padding: .36cqw .92cqw .48cqw; margin-top: .35cqw; color: #04173b }
-.slide-frame .middle { align-items: center; text-align: center; padding: 0 1.5cqw 1.35cqw; text-wrap: balance; font-size: 2.22cqw }
-.slide-frame .middle::after { content: ""; width: 73%; height: 1.6cqw; position: absolute; bottom: -.95cqw; background: url(../assets/images/banner.webp) -41cqw -7.52cqw/100cqw auto no-repeat }
-.slide-frame .checks { padding-left: 2.7cqw; padding-right: 3.4cqw; gap: .48cqw; font-size: 1.56cqw }
-.checks b, .sample b { display: flex; align-items: center; gap: 1.02cqw; font-weight: 800 }
-.checks b::before {
-  content: "";
-  width: 2.16cqw;
-  height: 2.16cqw;
-  flex: none;
-  border-radius: 50%;
-  background: url(../assets/images/banner.webp) -67.7cqw -1.09cqw /100cqw auto;
-}
-.slide-frame.features { grid-template-columns: 31% 21% 23% 25%; font-size: 1.78cqw }
-.slide-frame .feature { padding: 0 1.35cqw 0 7.6cqw; text-wrap: balance }
-.slide-frame .feature:first-child { padding-left: 11cqw; font-size: 2.2cqw }
-.feature i { background-image: url(../assets/images/features.webp); height: 6cqw; width: 5.85cqw; background-position: -33.2cqw -1.7cqw }
-.feature:first-child i { background-position: -2.6cqw -.15cqw; width: 8cqw; height: 9cqw; left: 2.4cqw }
-.feature:nth-child(3) i { background-position-x: -53.9cqw }
-.feature:nth-child(4) i { background-position-x: -75.9cqw }
-.slide-frame.ranges { grid-template-columns: 24% 29% 47% }
-.slide-frame.ranges .first { padding-left: 4.1cqw; font-size: 1.89cqw }
-.slide-frame.ranges .first::before { display: none }
-.slide-frame .sample { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 1.2cqw; padding: 0 4.5cqw 0 1.8cqw; font-size: 1.5cqw; line-height: 1.3; font-weight: 650 }
-.sample b { border-radius: 3cqw; font-size: 1.35cqw; background: #ffffff19; padding: .22cqw 1cqw; margin: .4cqw 0; gap: .5cqw }
-.sample b:nth-child(2) { outline: .14cqw solid #ffd900 }
-.sample img { width: 1.8cqw; height: 1.8cqw; border-radius: 50%; background: #02ad92 }
 .arrow { width: 6%; height: 70%; position: absolute; top: 15%; z-index: 1; display: grid; place-items: center }
 .back { left: 0 }
 .next { right: 0 }
@@ -382,18 +323,27 @@ header { position: sticky; top: 0; z-index: 10; background: white }
 .dragging, .dragging * { cursor: grabbing }
 .track img { -webkit-user-drag: none }
 #banners { grid-auto-columns: 100%; gap: 50px; height: 100% }
-.slide-frame { min-width: 0; overflow: hidden }
 .pair-window, .review-window, .partner-window { overflow: clip }
-.pair-window { max-width: 508px; margin-top: 32px }
+.pair-window { margin-top: 32px; cursor: default }
+.pair-window.scrollable { cursor: grab }
+.pair-window.dragging { cursor: grabbing }
+.pair-window.scrollable #pairs { transition: transform .5s ease }
+.pair-window.dragging #pairs { transition: none }
 .review-window, .pair-window { padding-bottom: 8px; margin-bottom: -8px }
 
 /* Preview and popular pairs */
 .columns { display: grid; grid-template-columns: minmax(0,1fr) 446px; gap: 32px; margin-block: 80px }
-.intro { padding-top: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; min-width: 0 }
+.intro { padding-top: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-width: 0; container-type: inline-size }
 .intro p { margin-top: 32px; max-width: 750px; text-wrap: pretty; line-height: 20px }
 .intro p img { vertical-align: middle }
+.intro p { min-height: 84px }
+@container (max-width: 620px) { .intro p { min-height: 104px } }
+@container (max-width: 535px) { .intro p { min-height: 124px } }
+@container (max-width: 489px) { .intro p { min-height: 144px } }
+@container (max-width: 410px) { .intro p { min-height: 164px } }
+@container (max-width: 306px) { .intro p { min-height: 204px } }
 .popular { position: relative }
-#pairs { grid-auto-columns: min(100%, 250px); gap: 8px; padding-top: 8px }
+#pairs { width: max-content; grid-auto-columns: 250px; gap: 8px; padding-top: 8px }
 .pair {
   background: var(--paper) url(../assets/images/popular.webp) center/cover;
   display: grid;
@@ -410,11 +360,12 @@ header { position: sticky; top: 0; z-index: 10; background: white }
 .pair:hover { box-shadow: inset 0 0 0 1000px #0000000a }
 .pair:focus-visible { outline-offset: -3px }
 .pair:active { scale: 1 }
-#dots, .mobile-dots { display: flex; justify-content: center }
+#dots { display: flex; justify-content: center }
 #dots { margin: 12px auto -12px }
-#dots button, .mobile-dots button { display: grid; place-items: center; height: 25px; width: 32px }
-#dots button::after, .mobile-dots button::after { content: ""; height: 1px; width: 24px; background: white }
-#dots [aria-pressed=true]::after, .mobile-dots [aria-pressed=true]::after { background: var(--primary) }
+#dots :disabled { cursor: default }
+#dots button { display: grid; place-items: center; height: 25px; width: 32px }
+#dots button::after { content: ""; height: 1px; width: 24px; background: white }
+#dots [aria-pressed=true]::after { background: var(--primary) }
 #preview { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 24px; align-self: stretch; min-width: 0 }
 #copy { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; display: grid; place-items: center; opacity: .65 }
 #copy:hover { opacity: 1; background: var(--muted) }
@@ -552,17 +503,25 @@ header { position: sticky; top: 0; z-index: 10; background: white }
 .grid { display: grid; gap: 24px }
 .reviews { grid-auto-columns: calc((100% - 48px) / 3); gap: 24px }
 .review { padding: 24px; min-height: 227px }
-@container (min-width: 852px) and (max-width: 1180px) {
-  .reviews .review { min-height: clamp(227px, 453px - 18.5cqw, 291px) }
+/* Keep every card in the row at the same height as the longest sample.
+   Each extra wrapped line increases it by 16px. */
+@container (min-width: 852px) {
+  .reviews { --card-width: (100cqw - 48px) / 3 }
 }
-@container (min-width: 552px) and (max-width: 760px) {
-  .reviews .review { min-height: clamp(227px, 505px - 37cqw, 291px) }
+@container (min-width: 552px) and (max-width: 851px) {
+  .reviews { --card-width: (100cqw - 24px) / 2 }
+}
+@container (max-width: 551px) {
+  .reviews { --card-width: 100cqw }
+}
+.reviews .review {
+  --wrap-height: max((390px - (var(--card-width))) * .34, 353px - (var(--card-width)));
+  min-height: clamp(195px, 227px + round(nearest, var(--wrap-height), 16px), 307px);
 }
 .review div { display: flex; justify-content: space-between; align-items: center; gap: 12px }
 .review p, time, .copyright small { font-size: 12px; line-height: 16px }
 .review p { margin-top: 16px; font-weight: 400 }
 time { color: #424242 }
-.mobile-dots { display: none }
 .news { grid-template-columns: repeat(2,minmax(0,1fr)) }
 .news article {
   display: flex;
@@ -588,14 +547,14 @@ time { color: #424242 }
 .partner-box .arrow:hover { color: var(--primary) }
 .credits { display: flex; justify-content: center; margin: 72px auto 24px; gap: 24px; font-size: 14px; line-height: 20px; text-align: center }
 .credits img { display: block; margin-inline: auto; max-width: 100% }
-footer .wrap { padding: 24px 0 72px; display: flex; justify-content: space-between; align-items: center; gap: 24px; font-size: 14px; line-height: 20px }
+footer .wrap { padding: 24px 0 72px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 14px; line-height: 20px }
 .copyright small { display: block }
-.copyright div { display: flex; gap: 8px; margin-top: 40px }
-.copyright button { background: var(--muted); color: #000; font-size: 16px; font-weight: 500; padding: 15px 40px }
+.copyright div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 40px }
+.copyright button { background: var(--muted); color: #000; font-size: 16px; line-height: 19px; font-weight: 500; padding: 15px 40px }
 .copyright button:hover { background: #e3e7ed }
 .contacts, .schedule { display: grid; gap: 0 }
-.contacts { gap: 8px; min-width: 210px }
-.schedule { font-weight: 400 }
+.contacts { gap: 8px; min-width: min(210px,100%) }
+.schedule { font-weight: 400; min-width: min(217px,100%) }
 .contacts button { gap: 8px; text-align: left }
 .schedule p { margin-bottom: 8px }
 
@@ -770,25 +729,37 @@ details[open] p { animation: enter .2s var(--curve) }
 
 /* Compact layouts */
 @media (max-width: 1239px) {
-  .copyright button { padding: 15px 20px }
-  .contacts { min-width: 0 }
   .chat { right: 12px; bottom: 24px; width: 50px; height: 50px }
   .notice { padding-inline: 64px; max-width: calc(100% - 112px) }
-}
-@media (min-width: 1008px) and (max-width: 1099px) {
-  .columns { min-height: 493px }
-  footer .wrap { flex-wrap: wrap }
 }
 @media (max-width: 1007px) {
   :root { --bar: 66px }
   .brand img { width: 150px; height: 16px }
   .demo-tag { left: 18px }
   .topbar { font-size: 14px; gap: 10px }
-  .status { min-height: 34px; min-width: 0; font-size: 13px }
-  .status { line-height: 15px; padding: 5px 12px }
-  .menu-open .status span { display: none }
-  .menu-open .status::after { content: attr(data-demo) }
-  .menu-open .status { z-index: 3; pointer-events: none; position: fixed; right: 68px; top: 19px }
+  .status {
+    position: fixed;
+    left: 0;
+    bottom: 50%;
+    z-index: 1;
+    writing-mode: vertical-lr;
+    min-width: 0;
+    min-height: 0;
+    width: 36px;
+    height: 152px;
+    padding: 8px;
+    border-radius: 0 12px 12px 0;
+    border: 0;
+    box-shadow: none;
+    color: #202130;
+    background: var(--primary);
+    line-height: 20px;
+    font-weight: 400;
+  }
+  .status span { display: none }
+  .status .mode-label { display: block; line-height: 20px }
+  .status:hover { background-color: #3764ff; box-shadow: none }
+  .menu-open .status, .chat-open .status { visibility: hidden }
   #burger {
     order: 2;
     display: grid;
@@ -836,7 +807,7 @@ details[open] p { animation: enter .2s var(--curve) }
   .links { display: grid; font-size: 16px; line-height: 19px }
   .menu-open .languages { position: sticky; top: 0; z-index: 4 }
   .menu-open .languages::before { content: ""; position: absolute; z-index: -1; inset: -19px auto auto -16px; width: min(500px,100vw); height: 74px; background: white; pointer-events: none }
-  .menu-open .status, .menu-open #burger { z-index: 5 }
+  .menu-open #burger { z-index: 5 }
   #navigation { scroll-padding-block: 74px 12px }
   .links > a, .links .chevron, #rules a { padding: 16px; color: black; white-space: normal }
   .links > a[aria-current], #rules a[aria-current] { background: #1145ff14; color: black }
@@ -864,15 +835,11 @@ details[open] p { animation: enter .2s var(--curve) }
   .account button + button { color: white; border-color: var(--primary); background: var(--primary); box-shadow: var(--raised) }
   .account button + button::before { display: none }
   .columns { display: flex; flex-direction: column-reverse; gap: 32px }
-  .intro { gap: 36px }
   .hero { padding-top: 22px }
   #preview { width: 100% }
   .news article { padding: 24px 16px; min-height: 206px }
   .pair-window { margin-top: 16px }
-  footer .wrap { flex-wrap: wrap }
-  .copyright { width: 100% }
-  .copyright div { margin-top: 20px }
-  .copyright button { flex: 1 }
+  .copyright div { margin-top: 16px }
 }
 @media (max-width: 899px) {
   .reviews { grid-auto-columns: calc((100% - 24px) / 2) }
@@ -921,31 +888,26 @@ details[open] p { animation: enter .2s var(--curve) }
   .notice img { width: 32px; height: 32px }
 }
 @media (max-width: 599px) {
-  :root { --gutter: 16px }
   .brand { margin-left: 0 }
   .topbar { gap: 10px }
-  .status { padding-inline: 9px }
-  .menu-open .status { min-width: 0; font-size: 12px; padding-inline: 6px; right: 64px }
-  #rate { text-align: left; text-wrap: balance }
-  .columns { margin-block: 40px; gap: 24px }
+  .status { writing-mode: horizontal-tb; bottom: 0; height: 36px; width: auto; border-radius: 0 12px 0 0 }
+  .status:focus-visible { outline-offset: -3px; outline-color: white }
+  #rate { text-align: left; line-height: 20px; min-height: 40px; margin-top: -6px }
+  #preview { padding-bottom: 14px }
+  .columns { margin-block: 40px; gap: 32px }
   .field.chevron { min-height: 51px }
-  .intro { padding-top: 24px; gap: 32px }
+  .intro { padding-top: 16px }
+  .intro p { margin-top: 8px }
   .reviews { grid-auto-columns: 100% }
-  .review { min-height: 243px }
-  .mobile-dots { display: flex; position: absolute; left: 0; right: 0; bottom: -34px }
-  .mobile-dots button { width: min(32px, 9vw) }
-  .mobile-dots button::after { width: 75% }
   .news { grid-template-columns: 1fr; gap: 24px }
-  .news article { min-height: 234px }
+  .news article { min-height: 206px }
   .sections > section:last-of-type .heading { margin-bottom: 16px }
   .partner-box { padding: 24px 40px }
   .banner .arrow { width: 27px }
-  .credits { margin-top: 56px }
-  footer .wrap { flex-direction: column; align-items: flex-start; gap: 16px; padding-bottom: 48px }
-  .copyright div { margin-top: 16px; align-items: flex-start; flex-direction: column }
-  .copyright button { flex: none; padding: 15px 40px; max-width: 100% }
+  footer .wrap { padding-bottom: 48px }
   .notice { max-width: calc(100% - 32px); width: 460px; bottom: max(24px,env(safe-area-inset-bottom)); left: 50%; padding: 16px; flex-direction: column; gap: 16px; font-size: 16px; text-align: center }
   .notice div:first-child { flex-direction: column; gap: 16px }
+  .notice strong { max-width: 100%; text-wrap: balance }
   .notice img { width: 40px; height: 40px }
   .notice div { width: 100%; gap: 8px }
   .filters { padding: 8px }
@@ -959,20 +921,22 @@ details[open] p { animation: enter .2s var(--curve) }
 @media (max-width: 599px) {
   #languages button { min-height: 48px }
 }
+@media (max-width: 384px) {
+  :root { --gutter: 16px }
+  .credits { margin-top: 56px }
+}
 @media (max-width: 374px) {
   .topbar { gap: 4px }
   .brand { margin-left: 0 }
-  .menu-open .status { right: 60px; font-size: 11px }
   .demo-tag { font-size: 10px }
-  #preview { padding: 18px 14px }
+  #preview { padding-inline: 14px }
   .field { padding-inline: 12px }
   #copy { top: 10px; right: 6px }
   .row { gap: 8px }
   .range { padding-inline: 5px }
   .limits { font-size: 13px; gap: 0 10px }
-  h1 { font-size: 31px; line-height: 40px }
   .heading { flex-wrap: wrap }
-  .heading .primary { font-size: 14px; padding: 9px 13px }
+  .heading .primary { font-size: 14px; padding: 10px 13px }
   .credits { gap: 8px }
   .credits img { width: 120px }
 }

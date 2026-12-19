@@ -1,12 +1,10 @@
 'use strict';
 
-// One track for both paged slides and continuously draggable logos.
+// Circular slides with direct manipulation and a single snap animation.
 function carousel(view, track, update = () => {}) {
   let drag, playing, commit;
-  const continuous = view.hasAttribute('data-continuous');
   const multi = view.hasAttribute('data-multi');
-  const loop = continuous || multi;
-  let holdFrame, wheelTimer;
+  let wheelTimer;
   let parked = 0;
   let before = 0;
   let blockClick = false;
@@ -63,13 +61,13 @@ function carousel(view, track, update = () => {}) {
     playing = track.animate([
       {transform: 'translateX(' + x + 'px)'},
       {transform: 'translateX(' + end + 'px)'}
-    ], {duration: offset && continuous ? 180 : count ? 500 : 220, easing: 'ease'});
+    ], {duration: 500, easing: 'ease'});
     playing.onfinish = finish;
   }
   function step(count, automatic = false) {
     if (drag || !view.offsetWidth) return;
     if (automatic && (playing || performance.now() < pauseUntil || view.matches(':hover,:focus-within'))) return;
-    if (!automatic) pauseUntil = continuous ? Infinity : performance.now() + 5200;
+    if (!automatic) pauseUntil = performance.now() + 5000;
     finish();
     const offset = parked;
     parked = 0;
@@ -94,57 +92,33 @@ function carousel(view, track, update = () => {}) {
     prepare(drag.dx > 0 ? 1 : 0);
     position(drag.dx - before * distance);
   }
-  function hold(time) {
-    if (!drag || drag.wheel) return;
-    // Holding either half also works without moving the mouse or finger.
-    const elapsed = Math.min(40, Math.max(0, time - drag.resumeAt));
-    if (elapsed) {
-      if (!drag.held) {
-        drag.active = drag.held = blockClick = true;
-        view.classList.add('dragging');
-      }
-      drag.resumeAt = time;
-      scrollByPixels(drag.direction * drag.distance * 2.4 * elapsed / 1000);
-    }
-    holdFrame = requestAnimationFrame(hold);
-  }
   function settle(cancelled) {
-    cancelAnimationFrame(holdFrame);
     clearTimeout(wheelTimer);
     if (multi && !drag.active && parked) {
       drag.active = drag.long = true;
       scrollByPixels(0);
     }
-    const {active, dx, distance, long, held} = drag;
+    const {active, dx, distance, long, started, wheel} = drag;
     drag = null;
     view.classList.remove('dragging');
     if (!active) return;
-    pauseUntil = continuous ? Infinity : performance.now() + 5200;
-    // A held strip stops at the exact pixel where the pointer was released.
-    if (held || (continuous && cancelled)) {
-      parked = dx;
-      return;
-    }
+    pauseUntil = performance.now() + 5000;
     parked = 0;
-    const threshold = long ? distance / 2 : Math.min(multi ? 26 : 42, distance * .16);
+    const slow = !wheel && performance.now() - started > 300;
+    const threshold = long || slow ? distance / 2 : Math.min(wheel ? 26 : 8, distance * .16);
     const passed = !cancelled && Math.abs(dx) >= threshold;
     slideBy(passed ? -Math.sign(dx) : 0, dx, distance);
   }
   function down(event) {
     blockClick = false;
-    if (!event.isPrimary || event.button !== 0 || event.target.closest('.arrow')) return;
+    if (!event.isPrimary || event.button !== 0 || event.target.closest('.arrow') || (drag && !drag.wheel)) return;
     if (drag?.wheel) settle(false);
     interrupt();
     const distance = stride();
     if (!distance) return;
     drag = {id:event.pointerId, x:event.clientX, y:event.clientY, lastX:event.clientX, dx:parked, distance, active:false};
-    if (continuous) {
-      const bounds = view.getBoundingClientRect();
-      drag.direction = event.clientX >= bounds.left + bounds.width / 2 ? -1 : 1;
-      drag.resumeAt = performance.now() + 180;
-      holdFrame = requestAnimationFrame(hold);
-    }
-    const target = loop ? view : event.target;
+    drag.started = performance.now();
+    const target = multi ? view : event.target;
     target.setPointerCapture(event.pointerId);
   }
   function move(event) {
@@ -158,15 +132,11 @@ function carousel(view, track, update = () => {}) {
       view.classList.add('dragging');
       view.setPointerCapture(event.pointerId);
     }
-    if (loop) {
+    if (multi) {
       const delta = event.clientX - drag.lastX;
-      if (!delta || (continuous && Math.abs(delta) < 2)) return;
+      if (!delta) return;
       drag.lastX = event.clientX;
       scrollByPixels(delta);
-      if (continuous) {
-        drag.resumeAt = performance.now() + 110;
-        drag.direction = Math.sign(delta);
-      }
       return;
     }
     const distance = drag.distance;
@@ -202,7 +172,7 @@ function carousel(view, track, update = () => {}) {
     const dx = event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX;
     if (!dx || (!event.shiftKey && Math.abs(dx) <= Math.abs(event.deltaY))) return;
     event.preventDefault();
-    if (loop) {
+    if (multi) {
       if (drag && !drag.wheel) return;
       if (!drag) {
         interrupt();
@@ -222,7 +192,6 @@ function carousel(view, track, update = () => {}) {
   }, {passive:false});
 
   function reset() {
-    cancelAnimationFrame(holdFrame);
     clearTimeout(wheelTimer);
     finish();
     prepare(0);
@@ -231,13 +200,98 @@ function carousel(view, track, update = () => {}) {
     view.classList.remove('dragging');
     track.style.transform = '';
   }
-  if (loop) {
+  if (multi) {
     const stop = () => { if (drag) settle(true); };
     view.addEventListener('contextmenu', event => { if (drag) event.preventDefault(); });
     window.addEventListener('blur', stop);
     window.addEventListener('hashchange', reset);
     document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
   }
-  function resume() { pauseUntil = 0; }
-  return {step, finish, reset, resume};
+  return {step, finish, reset};
+}
+
+// The two featured cards have real endpoints. They do not wrap or repeat.
+function pairPager(view, track, indicators) {
+  let drag = null;
+  let page = 0;
+  let travel = 0;
+  let blockClick = false;
+  function show(offset) {
+    track.style.transform = offset ? 'translate3d(' + -offset + 'px,0,0)' : '';
+  }
+  function goTo(next) {
+    page = next && travel > 0 ? 1 : 0;
+    show(page * travel);
+    for (const dot of indicators.children) {
+      dot.disabled = !travel;
+      dot.setAttribute('aria-pressed', Number(dot.dataset.page) === page);
+    }
+  }
+  function reset() {
+    drag = null;
+    view.classList.remove('dragging');
+    goTo(0);
+  }
+  function refresh() {
+    if (!view.clientWidth) return;
+    drag = null;
+    view.classList.remove('dragging');
+    travel = Math.max(0, track.offsetWidth - view.clientWidth);
+    view.classList.toggle('scrollable', travel > 0);
+    goTo(page);
+  }
+  view.addEventListener('pointerdown', event => {
+    blockClick = false;
+    if (!travel || !event.isPrimary || event.button !== 0) return;
+    const shift = new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
+    drag = {id:event.pointerId, x:event.clientX, y:event.clientY, shift, started:performance.now()};
+    event.target.setPointerCapture(event.pointerId);
+  });
+  view.addEventListener('pointermove', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    if (!drag.active) {
+      if (Math.abs(dx) < 5) return;
+      if (Math.abs(dx) < Math.abs(event.clientY - drag.y)) { drag = null; return; }
+      drag.active = blockClick = true;
+      view.classList.add('dragging');
+    }
+    show(Math.max(0, Math.min(travel, -drag.shift - dx)));
+  });
+  function release(event) {
+    if (!drag || drag.id !== event.pointerId) return;
+    const {x, active, started, shift} = drag;
+    drag = null;
+    view.classList.remove('dragging');
+    if (!active || event.type !== 'pointerup') return goTo(page);
+    const delta = x - event.clientX;
+    const flick = performance.now() - started < 300 && Math.abs(delta) >= 8;
+    goTo(flick ? delta > 0 : delta - shift > travel / 2);
+  }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) view.addEventListener(type, release);
+  view.addEventListener('click', event => {
+    if (blockClick && event.detail) {
+      event.preventDefault();
+      event.stopPropagation();
+      blockClick = false;
+    }
+  }, true);
+  view.addEventListener('wheel', event => {
+    if (!travel || event.ctrlKey) return;
+    const dx = event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX;
+    if (!dx || (!event.shiftKey && Math.abs(dx) <= Math.abs(event.deltaY))) return;
+    event.preventDefault();
+    goTo(dx > 0);
+  }, {passive:false});
+  view.addEventListener('keydown', event => {
+    if (!travel || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    goTo(event.key === 'ArrowRight');
+    track.children[page].focus({preventScroll:true});
+  });
+  view.addEventListener('focusin', event => {
+    if (!drag && event.target.matches(':focus-visible')) goTo(Number(event.target.dataset.pair));
+  });
+  new ResizeObserver(refresh).observe(view);
+  return {refresh, reset, goTo};
 }

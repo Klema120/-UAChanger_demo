@@ -16,7 +16,6 @@ let language = languages[indexOfLanguage()] || 'ru';
 let t = translations[language];
 let openTrigger = null;
 let toastTimer;
-let bannerTimer;
 let autoplay = !reducedMotion.matches;
 let carouselTimer;
 let currentDialog = '';
@@ -26,8 +25,14 @@ let archivePage = 0;
 const partners = ['Monitorings', 'Gridinsoft', 'TopEx', 'Monetory', 'Kursoff LAT', 'BestChange', 'Kursoff', 'Obmify', 'MarketExchangers'];
 const ruleKeys = ['promotion', 'fees', 'refund', 'policy', 'agreement', 'terms', 'creditRules', 'contacts'];
 const reviewDates = [
-  '2026-06-24', '2026-06-24', '2026-06-15', '2026-06-14', '2026-06-11',
-  '2026-05-27', '2026-05-27', '2026-04-04', '2026-03-23'
+  '2026-12-09', '2026-11-14', '2026-06-24', '2026-06-24', '2026-06-15', '2026-06-15',
+  '2026-06-15', '2026-05-27', '2026-05-27', '2026-05-27', '2026-03-23', '2025-12-09',
+  '2025-11-09', '2025-09-24', '2025-02-11', '2025-01-18', '2025-01-09', '2025-01-09',
+  '2025-01-09', '2024-12-23', '2024-11-24', '2024-11-23', '2024-10-30', '2024-10-14',
+  '2024-10-03', '2024-09-10', '2024-09-08', '2024-08-30', '2024-08-23', '2024-08-22',
+  '2024-08-14', '2024-08-09', '2024-07-25', '2024-07-13', '2024-06-04', '2024-05-31',
+  '2024-03-14', '2024-03-04', '2024-03-04', '2024-03-04', '2023-12-22', '2023-12-21',
+  '2023-11-12', '2023-09-21'
 ];
 let dateFormat;
 
@@ -43,13 +48,6 @@ function action(text, key, value, selected) {
   button.dataset[key] = value;
   if (selected !== undefined) button.setAttribute('aria-pressed', selected);
   return button;
-}
-function icon(id) {
-  const image = element('img');
-  image.src = 'assets/icons/' + id + '.png';
-  image.alt = '';
-  image.width = image.height = 24;
-  return image;
 }
 function date(iso) {
   const node = element('time', dateFormat.format(new Date(iso)));
@@ -81,7 +79,6 @@ function renderLanguage() {
   $$('[data-i]').forEach(node => { node.textContent = t[node.dataset.i]; });
   $$('[data-label]').forEach(node => node.setAttribute('aria-label', t[node.dataset.label]));
   $$('[data-tip]').forEach(node => { node.title = t[node.dataset.tip]; });
-  $('.status').dataset.demo = t.demo;
   $('#language').textContent = t.language;
   $('#language').dataset.code = language.toUpperCase();
   $('#language').setAttribute('aria-label', t.chooseLanguage + ' · ' + t.language);
@@ -91,12 +88,6 @@ function renderLanguage() {
     return button;
   }));
   $('#rules').replaceChildren(...ruleKeys.map(key => sectionLink(key)));
-  $('#extra-menu').replaceChildren(action(t.login,'info','login'), action(t.signup,'info','signup'),
-    ...languages.map(code => {
-      const button = action(translations[code].language, 'compactLanguage', code, language === code);
-      button.lang = code;
-      return button;
-    }));
   for (const row of [bannerRow, reviewRow, pairRow]) row.reset();
   renderBanner();
   renderPreview();
@@ -139,13 +130,13 @@ function renderPairs() {
     from.append(...describe(item.from, true));
     dest.append(...describe(item.to, true));
     const rate = element('small', t.rate + ':');
-    rate.append(element('b', '1 → ' + (item.from === 2 ? item.factor.toFixed(8) : printNumber(item.factor))));
+    rate.append(element('b', '1 → ' + item.factor.toFixed(8)));
     card.append(header, from, dest, rate);
     return card;
   });
   $('#pairs').replaceChildren(...cards);
-  dots($('#dots'), 2, 0, 'page');
-  markPairs();
+  dots($('#dots'), featured.length, 0, 'page');
+  pairRow.refresh();
 }
 
 // Banner text stays selectable by assistive technology in every language.
@@ -156,43 +147,15 @@ function renderBanner() {
 function bannerCard(slide) {
   const banner = element('button');
   banner.setAttribute('aria-haspopup','dialog');
-  const part = (text, name) => element('span', text, name);
-  banner.className = ['slide-frame', 'slide-frame features', 'slide-frame ranges'][slide];
+  banner.className = 'slide-frame';
   banner.dataset.info = ['aml', 'demo', 'news1'][slide];
-  if (['ru','uk','en'].includes(language)) {
-    const suffix = language === 'ru' ? '' : '-' + language;
-    const image = element('img');
-    image.src = 'assets/images/' + ['banner','features','ranges'][slide] + suffix + '.webp';
-    image.alt = t['slide' + slide];
-    image.draggable = false;
-    banner.className = 'slide-frame artwork';
-    banner.replaceChildren(image);
-  } else if (slide === 0) {
-    const first = part(t.bannerA, 'first');
-    first.append(element('br'), t.bannerB, element('mark', t.bannerC));
-    const checks = part('', 'checks');
-    checks.append(...[1, 2, 3].map(i => element('b', t['check' + i])));
-    banner.replaceChildren(first, part(t.bannerD, 'middle'), checks);
-  } else if (slide === 1) {
-    banner.replaceChildren(...[1, 2, 3, 4].map(i => {
-      const item = part(t['feature' + i], 'feature');
-      item.prepend(element('i'));
-      return item;
-    }));
-  } else {
-    const first = part(t.rangesA, 'first');
-    first.append(element('mark', t.rangesB));
-    const right = part(t.rangesD, 'sample');
-    const list = element('span');
-    const ranges = [1,75,75,150,150,1000];
-    for (let i = 0; i < ranges.length; i += 2) {
-      const row = element('b', ranges[i] + ' – ' + ranges[i+1]);
-      row.prepend(icon('usdt'));
-      list.append(row);
-    }
-    right.append(list);
-    banner.replaceChildren(first, part(t.rangesC, 'middle'), right);
-  }
+  // Portuguese and Spanish share the English artwork on the reference page.
+  const suffix = language === 'ru' ? '' : language === 'uk' ? '-uk' : '-en';
+  const image = element('img');
+  image.src = 'assets/images/' + ['banner','features','ranges'][slide] + suffix + '.webp';
+  image.alt = t['slide' + slide];
+  image.draggable = false;
+  banner.append(image);
   return banner;
 }
 function markBanner() {
@@ -202,35 +165,19 @@ function markBanner() {
     else card.id = 'slide';
   }
 }
-function markPairs() {
-  const current = Math.floor(Number($('#pairs').firstElementChild.dataset.pair) / 2);
-  $$('#dots button').forEach((button, i) => button.setAttribute('aria-pressed', i === current));
-  $$('#pairs .pair').forEach((card, i) => { card.inert = i > 1; });
-}
-function markReview() {
-  const index = Number($('.reviews').firstElementChild.dataset.index);
-  $$('#review-dots button').forEach((button, i) => button.setAttribute('aria-pressed', i === index));
-}
 const bannerRow = carousel($('.banner'), $('#banners'), markBanner);
-const reviewRow = carousel($('.review-window'), $('.reviews'), markReview);
+const reviewRow = carousel($('.review-window'), $('.reviews'));
 const partnerRow = carousel($('.partner-box'), $('#partners'));
-const pairRow = carousel($('.pair-window'), $('#pairs'), markPairs);
+const pairRow = pairPager($('.pair-window'), $('#pairs'), $('#dots'));
 
-function scheduleBanner() {
-  clearTimeout(bannerTimer);
+function scheduleCarousels() {
   clearTimeout(carouselTimer);
   if ($('.hero').hidden || !autoplay || reducedMotion.matches || document.hidden || dialog.open) return;
-  bannerTimer = setTimeout(advanceBanner, 15000);
   carouselTimer = setTimeout(advanceRows, 5500);
-}
-function advanceBanner() {
-  bannerRow.step(1, true);
-  bannerTimer = setTimeout(advanceBanner, 15000);
 }
 function advanceRows() {
-  reviewRow.step(1, true);
-  partnerRow.step(1, true);
-  carouselTimer = setTimeout(advanceRows, 5500);
+  for (const row of [bannerRow, reviewRow, partnerRow]) row.step(1, true);
+  scheduleCarousels();
 }
 
 function loadPartners() {
@@ -257,7 +204,6 @@ function renderSections() {
     card.dataset.index = i;
     return card;
   }));
-  dots($('#review-dots'), reviewDates.length, 0, 'review');
   $('.news').replaceChildren(...[1,2].map(n => {
     const article = element('article', undefined, 'surface');
     const title = element('h3');
@@ -455,14 +401,14 @@ function showDialog(key) {
     dialog.showModal();
   }
   $('.close').focus({ preventScroll: true });
-  scheduleBanner();
+  scheduleCarousels();
 }
 function closeDialog(after) {
   if (!dialog.open || dialog.classList.contains('leaving')) return;
   whenHidden(dialog, () => {
     dialog.close();
     if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
-    scheduleBanner();
+    scheduleCarousels();
     if (after) after();
   });
 }
@@ -604,13 +550,12 @@ function activate(button, event) {
     return;
   }
   if (button.id === 'copy') return copyExample();
-  if (data.language || data.compactLanguage) return changeLanguage(data.language || data.compactLanguage);
+  if (data.language) return changeLanguage(data.language);
   if (data.info) return showDialog(data.info);
   if ('auto' in data) {
     autoplay = !autoplay;
-    if (autoplay) partnerRow.resume();
     button.setAttribute('aria-checked', autoplay);
-    scheduleBanner();
+    scheduleCarousels();
     return;
   }
   if ('pair' in data) {
@@ -618,19 +563,7 @@ function activate(button, event) {
     else selectPair(Number(data.pair));
   }
   if (['from','to','limit'].some(key => key in data)) return selectOption(button);
-  if ('page' in data) {
-    pairRow.finish();
-    const start = Number($('#pairs').firstElementChild.dataset.pair);
-    const delta = Number(data.page) * 2 - start;
-    if (delta) pairRow.step(Math.abs(delta) > 2 ? delta - Math.sign(delta) * 4 : delta);
-  }
-  if ('review' in data) {
-    reviewRow.finish();
-    const count = reviewDates.length;
-    const start = Number($('.reviews').firstElementChild.dataset.index);
-    const delta = Number(data.review) - start;
-    if (delta) reviewRow.step(Math.abs(delta) > count / 2 ? delta - Math.sign(delta) * count : delta);
-  }
+  if ('page' in data) pairRow.goTo(Number(data.page));
   if (data.shift) bannerRow.step(Number(data.shift));
   if (data.move) partnerRow.step(Number(data.move));
 }
@@ -743,9 +676,9 @@ mobileMenu.addEventListener('change', () => {
 });
 reducedMotion.addEventListener('change', () => {
   autoplay = !reducedMotion.matches;
-  scheduleBanner();
+  scheduleCarousels();
 });
-document.addEventListener('visibilitychange', scheduleBanner);
+document.addEventListener('visibilitychange', scheduleCarousels);
 bindSections();
 try { $('.notice').hidden = sessionStorage.getItem('ua-demo.notice') === 'closed'; }
 catch { $('.notice').hidden = false; }

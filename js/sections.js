@@ -15,8 +15,7 @@ function currentView() {
   return {key: allowed.includes(key) ? key : 'home', pageNumber};
 }
 
-// Preserve the reference's typography. For tight windows, tuck the account and
-// language controls into a menu before they would fall outside the viewport.
+// Keep every desktop control in the same row, including the language selector.
 function fitTopbar() {
   const bar = $('.topbar');
   delete bar.dataset.fit;
@@ -30,11 +29,8 @@ function fitTopbar() {
   if (fits('#language')) return;
   bar.dataset.tight = 'account';
   if (fits('#language')) return;
-  delete bar.dataset.tight;
-  bar.dataset.fit = 'more';
-  if (fits('.more-actions')) return;
-  bar.dataset.tight = 'true';
-  if (!fits('.more-actions')) bar.dataset.tight = 'min';
+  bar.dataset.tight = 'compact';
+  if (!fits('#language')) bar.dataset.tight = 'min';
 }
 
 function newsGrid(group) {
@@ -111,7 +107,7 @@ function renderView(navigating = false) {
     window.scrollTo({ top: 0, behavior: 'instant' });
     (home ? $('.brand a') : area).focus({preventScroll: true});
   }
-  scheduleBanner();
+  scheduleCarousels();
 }
 function bindSections() {
   window.addEventListener('hashchange', () => {

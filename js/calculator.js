@@ -1,15 +1,21 @@
 'use strict';
 
-// Synthetic display coefficients, independent of financial markets.
+// Frozen numbers from the reference screen. No quote service is connected.
 // Identical symbols are kept at 1:1, including different labels for the same unit.
 const featured = [
-  { from: 2, to: 126, label: 'BANKOFAMERICA', factor: 44018.25374612 },
-  { from: 2, to: 86, label: 'RFBUAH', factor: 2125738.65412905 },
-  { from: 0, to: 46, label: 'CARDUSD', factor: 0.9826351 },
+  { from: 2, to: 126, label: 'BANKOFAMERICA', factor: 45244.21253990 },
+  { from: 2, to: 86, label: 'RFBUAH', factor: 2199731.73754041 },
+  { from: 0, to: 46, label: 'CARDUSD', factor: 0.982724 },
   { from: 0, to: 86, label: 'RFBUAH', factor: 39.607128 }
 ];
 const mockFactors = [0.975312, 1.07483, 2.46108, 0.5834, 1.348293, 3.1248, 0.8317];
 const selected = { from: 0, to: 46 };
+const sampleRanges = [
+  { min: 150, max: 250, rate: 0.91884694 },
+  { min: 250, max: 508, rate: 0.945380488 },
+  { min: 508, max: 263000, rate: 0.982724 }
+];
+const isSample = () => selected.from === 0 && selected.to === 46;
 let activeAmount = 'give';
 
 function symbol(id) { return catalogue[id][1]; }
@@ -52,33 +58,44 @@ function formatLimit(number) {
   return whole.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (fraction ? '.' + fraction : '');
 }
 function rangeInfo() {
+  if (isSample()) return sampleRanges;
   return symbol(selected.from) === 'BTC'
     ? [{ min: 0.0001, max: 0.00199999 }, { min: 0.002, max: 0.00499999 }, { min: 0.005, max: 5 }]
     : [{ min: 1, max: 74.99 }, { min: 75, max: 149.99 }, { min: 150, max: 264596.485 }];
 }
 function rangeIndex() {
-  const value = parseAmount($('#give').value) || 0;
+  const reverse = activeAmount === 'receive' && isSample();
+  const value = parseAmount($(reverse ? '#receive' : '#give').value) || 0;
   const ranges = rangeInfo();
-  return value >= ranges[2].min ? 2 : value >= ranges[1].min ? 1 : 0;
+  const start = range => reverse ? range.min * range.rate : range.min;
+  return value >= start(ranges[2]) ? 2 : value >= start(ranges[1]) ? 1 : 0;
 }
 function updateLimits() {
   const index = rangeIndex();
   $('.range').dataset.rangeIndex = index;
   const ranges = rangeInfo();
-  const { min, max } = ranges[index];
+  const rate = ranges[index].rate ?? factor();
+  $('#rate').textContent = t.exchangeRate + ': 1 ' + symbol(selected.from) + ' = ' + printNumber(rate, 9) + ' ' + symbol(selected.to);
   $('.range').textContent = t.range + ': ' + (index + 1);
   for (const id of ['give','receive']) {
-    const f = id === 'give' ? 1 : factor();
-    const lower = action(t.min + ': ' + (min * f < 0.001 ? printNumber(min * f) : formatLimit(min * f)), 'limit', 'min');
-    const upper = action(t.max + ': ' + formatLimit(max * f), 'limit', 'max');
+    const [min, max] = displayLimits(id, ranges[index]);
+    const lower = action(t.min + ': ' + (min < 0.001 ? printNumber(min) : formatLimit(min)), 'limit', 'min');
+    const upper = action(t.max + ': ' + formatLimit(max), 'limit', 'max');
     $('#' + id + '-limits').replaceChildren(lower, upper);
   }
+}
+function displayLimits(id, range) {
+  // The initial screen shows overall bounds, not the current tile's edges.
+  if (isSample()) return id === 'give' ? [150, 264570.724] : [137.827, 260000];
+  const scale = id === 'give' ? 1 : factor();
+  return [range.min * scale, range.max * scale];
 }
 function calculate(id) {
   const src = $('#' + id);
   const target = id === 'give' ? $('#receive') : $('#give');
   const value = parseAmount(src.value);
-  const result = id === 'give' ? value * factor() : value / factor();
+  const rate = rangeInfo()[rangeIndex()].rate ?? factor();
+  const result = id === 'give' ? value * rate : value / rate;
   target.value = src.value && Number.isFinite(value) ? printNumber(result, 6) : '';
   const available = !!src.value && Number.isFinite(value) && value > 0;
   $('#preview .primary').disabled = !available;
@@ -94,8 +111,6 @@ function renderPreview() {
     $('#' + side).replaceChildren(...describe(selected[side]));
     $('#' + side + '-list').replaceChildren();
   }
-  const rate = printNumber(factor());
-  $('#rate').textContent = t.exchangeRate + ': 1 ' + symbol(selected.from) + ' = ' + rate + ' ' + symbol(selected.to);
   updateLimits();
   calculate(activeAmount);
 }
@@ -272,8 +287,12 @@ function selectOption(button) {
   } else if ('range' in data) {
     setAmount(rangeInfo()[Number(data.range)].min);
   } else if ('limit' in data) {
-    const limits = rangeInfo()[rangeIndex()];
-    setAmount(limits[data.limit]);
-    $('#give').focus({ preventScroll: true });
+    const side = button.parentElement.id === 'receive-limits' ? 'receive' : 'give';
+    const limits = displayLimits(side, rangeInfo()[rangeIndex()]);
+    activeAmount = side;
+    const field = $('#' + side);
+    field.value = printNumber(limits[data.limit === 'min' ? 0 : 1]);
+    calculate(side);
+    field.focus({ preventScroll: true });
   }
 }

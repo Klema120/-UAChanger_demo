@@ -24,7 +24,8 @@ function fitTopbar() {
   if (mobileMenu.matches) return;
   const edge = document.documentElement.clientWidth - 8;
   const fits = selector => $(selector).getBoundingClientRect().right <= edge;
-  if (fits('#language')) return;
+  // The centered list can be wider than its trigger in some languages.
+  if (fits('#language') && fits('#languages')) return;
   bar.dataset.fit = 'tight';
   if (fits('#language')) return;
   bar.dataset.tight = 'account';
@@ -95,7 +96,7 @@ function renderView(navigating = false) {
     if (key === 'news') area.append(...newsGrid(pageNumber));
     else if (key === 'reviews') {
       const grid = element('div', undefined, 'review-sheet');
-      grid.append(...[1,2,3,4,5].map(review));
+      grid.append(...reviewDates.map((_, i) => review(i + 1)));
       area.append(grid, element('p', t.reviewNote, 'review-caption'));
     } else {
       const content = element('article', undefined, 'material-copy surface');

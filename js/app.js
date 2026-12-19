@@ -25,7 +25,10 @@ let previousFocus;
 let archivePage = 0;
 const partners = ['Monitorings', 'Gridinsoft', 'TopEx', 'Monetory', 'Kursoff LAT', 'BestChange', 'Kursoff', 'Obmify', 'MarketExchangers'];
 const ruleKeys = ['promotion', 'fees', 'refund', 'policy', 'agreement', 'terms', 'creditRules', 'contacts'];
-const reviewDates = ['2026-06-24', '2026-06-24', '2026-06-15', '2026-06-14', '2026-06-11'];
+const reviewDates = [
+  '2026-06-24', '2026-06-24', '2026-06-15', '2026-06-14', '2026-06-11',
+  '2026-05-27', '2026-05-27', '2026-04-04', '2026-03-23'
+];
 let dateFormat;
 
 function element(tag, text, className) {
@@ -136,7 +139,7 @@ function renderPairs() {
     from.append(...describe(item.from, true));
     dest.append(...describe(item.to, true));
     const rate = element('small', t.rate + ':');
-    rate.append(element('b', '1 → ' + printNumber(item.factor)));
+    rate.append(element('b', '1 → ' + (item.from === 2 ? item.factor.toFixed(8) : printNumber(item.factor))));
     card.append(header, from, dest, rate);
     return card;
   });
@@ -272,6 +275,7 @@ function fillDialog(key, panel = $('#dialog-content')) {
   panel.replaceChildren();
   if (!standalone) {
     dialog.classList.toggle('range-dialog', key === 'ranges');
+    dialog.classList.toggle('account-dialog', key === 'login' || key === 'signup');
     $('#dialog-title').textContent = t[key];
     $('.close-dialog').textContent = key === 'ranges' ? 'OK' : t.ok;
   }
@@ -303,7 +307,7 @@ function fillDialog(key, panel = $('#dialog-content')) {
         const from = symbol(selected.from);
         const to = symbol(selected.to);
         tile.append(element('span', printNumber(range.min) + ' - ' + printNumber(range.max) + ' ' + from),
-          element('small', t.rate + ': 1 ' + from + ' - ' + printNumber(factor()) + ' ' + to));
+          element('small', t.rate + ': 1 ' + from + ' - ' + printNumber(range.rate ?? factor(), 9) + ' ' + to));
         tiles.append(tile);
       });
       panel.append(tiles);
@@ -390,7 +394,7 @@ function fillDialog(key, panel = $('#dialog-content')) {
       break;
     case 'allReviews':
       paragraph(t.reviewNote);
-      panel.append(...[1,2,3,4,5].map(review));
+      panel.append(...reviewDates.map((_, i) => review(i + 1)));
       break;
     case 'allNews': {
       const first = archivePage * 10;

@@ -4,13 +4,15 @@
 function carousel(view, track, update = () => {}) {
   let drag, playing, commit;
   const continuous = view.hasAttribute('data-continuous');
+  const multi = view.hasAttribute('data-multi');
+  const loop = continuous || multi;
   let holdFrame, wheelTimer;
   let parked = 0;
   let before = 0;
   let blockClick = false;
   let lastWheel = -Infinity;
   let pauseUntil = 0;
-  const stride = () => track.children[1].offsetLeft - track.children[0].offsetLeft;
+  const stride = () => track.children[1].getBoundingClientRect().left - track.children[0].getBoundingClientRect().left;
   function position(x) {
     track.style.transform = 'translate3d(' + x + 'px,0,0)';
   }
@@ -30,6 +32,16 @@ function carousel(view, track, update = () => {}) {
     playing.cancel();
     playing = null;
     commit();
+  }
+  // When the user grabs an advancing review, pick it up at the visible pixel.
+  function interrupt() {
+    if (!multi || !playing) return finish();
+    const offset = new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
+    playing.onfinish = null;
+    playing.cancel();
+    playing = null;
+    parked = offset + before * stride();
+    position(offset);
   }
   function slideBy(count, offset = 0, distance = stride()) {
     if (!distance || drag) return;
@@ -99,6 +111,10 @@ function carousel(view, track, update = () => {}) {
   function settle(cancelled) {
     cancelAnimationFrame(holdFrame);
     clearTimeout(wheelTimer);
+    if (multi && !drag.active && parked) {
+      drag.active = drag.long = true;
+      scrollByPixels(0);
+    }
     const {active, dx, distance, long, held} = drag;
     drag = null;
     view.classList.remove('dragging');
@@ -110,7 +126,7 @@ function carousel(view, track, update = () => {}) {
       return;
     }
     parked = 0;
-    const threshold = long ? distance / 2 : Math.min(42, distance * .16);
+    const threshold = long ? distance / 2 : Math.min(multi ? 26 : 42, distance * .16);
     const passed = !cancelled && Math.abs(dx) >= threshold;
     slideBy(passed ? -Math.sign(dx) : 0, dx, distance);
   }
@@ -118,7 +134,7 @@ function carousel(view, track, update = () => {}) {
     blockClick = false;
     if (!event.isPrimary || event.button !== 0 || event.target.closest('.arrow')) return;
     if (drag?.wheel) settle(false);
-    finish();
+    interrupt();
     const distance = stride();
     if (!distance) return;
     drag = {id:event.pointerId, x:event.clientX, y:event.clientY, lastX:event.clientX, dx:parked, distance, active:false};
@@ -128,7 +144,7 @@ function carousel(view, track, update = () => {}) {
       drag.resumeAt = performance.now() + 180;
       holdFrame = requestAnimationFrame(hold);
     }
-    const target = continuous ? view : event.target;
+    const target = loop ? view : event.target;
     target.setPointerCapture(event.pointerId);
   }
   function move(event) {
@@ -142,13 +158,15 @@ function carousel(view, track, update = () => {}) {
       view.classList.add('dragging');
       view.setPointerCapture(event.pointerId);
     }
-    if (continuous) {
+    if (loop) {
       const delta = event.clientX - drag.lastX;
-      if (Math.abs(delta) < 2) return;
+      if (!delta || (continuous && Math.abs(delta) < 2)) return;
       drag.lastX = event.clientX;
       scrollByPixels(delta);
-      drag.resumeAt = performance.now() + 110;
-      drag.direction = Math.sign(delta);
+      if (continuous) {
+        drag.resumeAt = performance.now() + 110;
+        drag.direction = Math.sign(delta);
+      }
       return;
     }
     const distance = drag.distance;
@@ -159,6 +177,8 @@ function carousel(view, track, update = () => {}) {
   function release(event) {
     if (!drag || drag.id !== event.pointerId) return;
     if (event.type === 'lostpointercapture' && event.target !== view && view.hasPointerCapture(event.pointerId)) return;
+    if (multi && event.type === 'pointerup' && event.clientX !== drag.lastX) move(event);
+    if (!drag) return;
     settle(event.type !== 'pointerup');
   }
   view.addEventListener('pointerdown', down);
@@ -182,10 +202,10 @@ function carousel(view, track, update = () => {}) {
     const dx = event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX;
     if (!dx || (!event.shiftKey && Math.abs(dx) <= Math.abs(event.deltaY))) return;
     event.preventDefault();
-    if (continuous) {
+    if (loop) {
       if (drag && !drag.wheel) return;
       if (!drag) {
-        finish();
+        interrupt();
         const distance = stride();
         if (!distance) return;
         drag = {wheel:true, active:true, dx:parked, distance};
@@ -211,7 +231,7 @@ function carousel(view, track, update = () => {}) {
     view.classList.remove('dragging');
     track.style.transform = '';
   }
-  if (continuous) {
+  if (loop) {
     const stop = () => { if (drag) settle(true); };
     view.addEventListener('contextmenu', event => { if (drag) event.preventDefault(); });
     window.addEventListener('blur', stop);
